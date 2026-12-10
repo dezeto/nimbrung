@@ -73,11 +73,10 @@ export function ReorderableQueue({
               e.dataTransfer.effectAllowed = "move";
               e.dataTransfer.setData("text/plain", item.videoId); // Firefox won't drag without data
               setDragFrom(i);
-              // The browser snapshots the row for the drag picture right after this
-              // handler, so the card look goes on now and comes off next frame.
-              const li = e.currentTarget;
-              li.classList.add("is-lifted");
-              requestAnimationFrame(() => li.classList.remove("is-lifted"));
+              // The drag picture is the art alone, centred under the pointer: the
+              // whole row would cover the rows it's being dragged over.
+              const art = e.currentTarget.querySelector(".thumb");
+              if (art) e.dataTransfer.setDragImage(art, art.clientWidth / 2, art.clientHeight / 2);
             }}
             onDragOver={(e) => {
               if (dragFrom === undefined) return; // a file or link, not one of our rows

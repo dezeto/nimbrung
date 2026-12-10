@@ -442,10 +442,6 @@ html, body { overflow-x: clip; }
     .list.has-handle .row:hover::before { opacity: 1; }
     .list.has-handle .row:hover::after, .list.has-handle .row:hover + .row::after { opacity: 0; }
   }
-  /* The drag picture: the row as one opaque card the plate's size. The row itself widens, since
-     the browser may cut the picture at the row's own box; the plate would only show round it. */
-  .row.is-lifted { margin-inline: -8px; padding-inline: 8px; border-radius: var(--lg-radius-md); background: var(--lg-bg-elevated); }
-  .list.has-handle .row.is-lifted::before, .row.is-lifted::after { display: none; }
   .row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .row-title { font-size: 15px; line-height: 20px; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .row-sub { font-size: 13px; line-height: 18px; color: var(--lg-ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
