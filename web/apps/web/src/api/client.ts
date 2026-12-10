@@ -256,7 +256,8 @@ export const api = {
   leave: () => request<void>("/leave", { method: HttpMethod.Post }),
   recap: () => request<Recap>("/recap"),
   /** A link, not a call: the server redirects it to YouTube Music with these songs (50 at most) lined up. */
-  recapPlaylistUrl: (videoIds: string[]) => `/api/recap/playlist?ids=${videoIds.join(",")}`,
+  recapPlaylistUrl: (videoIds: string[], to: "music" | "youtube" = "music") =>
+    `/api/recap/playlist?ids=${videoIds.join(",")}${to === "youtube" ? "&to=youtube" : ""}`,
   join: (body: { code: string; name: string; avatar?: string; hostKey?: string }) =>
     request<Guest>("/join", { method: HttpMethod.Post, body: JSON.stringify(body) }),
   search: (q: string, type: SearchKind, cursor: string) =>

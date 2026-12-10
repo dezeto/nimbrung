@@ -23,6 +23,7 @@ const (
 // plain YouTube makes from one, so that list is asked for first. If YouTube
 // won't make it, the guest still lands on plain YouTube's own link. Public
 // like the recap; the IDs are checked, so this fetches nothing but YouTube.
+// With ?to=youtube the guest wants plain YouTube, whose own link is enough.
 func (s *Server) handleRecapPlaylist(w http.ResponseWriter, r *http.Request) {
 	ids := strings.Split(r.URL.Query().Get("ids"), ",")
 	if len(ids) > takeHomeMax {
@@ -36,6 +37,10 @@ func (s *Server) handleRecapPlaylist(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	dest := s.youtubeWeb + "/watch_videos?video_ids=" + strings.Join(ids, ",")
+	if r.URL.Query().Get("to") == "youtube" {
+		http.Redirect(w, r, dest, http.StatusFound)
+		return
+	}
 	if list := tempList(r.Context(), dest); list != "" {
 		dest = youtubeMusic + "/watch?v=" + ids[0] + "&list=" + url.QueryEscape(list)
 	}

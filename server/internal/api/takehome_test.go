@@ -28,6 +28,8 @@ func TestRecapPlaylistOpensYouTubesTemporaryListInYouTubeMusic(t *testing.T) {
 			"https://music.youtube.com/watch?v=aaaaaaaaaaa&list=TLGGtemp"},
 		{"no list falls back to plain YouTube", "aaaaaaaaaaa,bbbbbbbbbbb", false, http.StatusFound,
 			youtube.URL + "/watch_videos?video_ids=aaaaaaaaaaa,bbbbbbbbbbb"},
+		{"plain YouTube asked for", "aaaaaaaaaaa,bbbbbbbbbbb&to=youtube", true, http.StatusFound,
+			youtube.URL + "/watch_videos?video_ids=aaaaaaaaaaa,bbbbbbbbbbb"},
 		{"no songs", "", true, http.StatusBadRequest, ""},
 		{"not a video ID", "aaaaaaaaaaa,../../etc", true, http.StatusBadRequest, ""},
 		{"more than YouTube takes", strings.TrimSuffix(strings.Repeat("aaaaaaaaaaa,", takeHomeMax+1), ","), true, http.StatusBadRequest, ""},

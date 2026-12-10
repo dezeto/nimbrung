@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronLeft, ListMusic } from "lucide-react";
+import { Check, ChevronLeft, Copy } from "lucide-react";
 import { useState } from "react";
 
 import { api, type Played, Reaction } from "@/api/client";
@@ -128,45 +128,59 @@ function RecapScreen() {
             <Stat label="In the jam" value={`${data.people} ${data.people === 1 ? "person" : "people"}`} titled />
           </dl>
 
-          <section aria-labelledby="take-home" className="grid gap-2.5">
-            <div>
-              <h2 id="take-home" className="text-[15px] font-bold">
-                Take tonight home
-              </h2>
-              {playlists.length > 1 && (
-                <p className="text-[13px] t-2">YouTube Music opens {PLAYLIST_MAX} songs at a time.</p>
-              )}
-            </div>
-            {playlists.length === 1 ? (
-              <a
-                href={api.recapPlaylistUrl(playlists[0])}
-                target="_blank"
-                rel="noreferrer"
-                className="glass-btn is-primary is-capsule h-[52px] gap-2 text-base"
+          <section
+            aria-labelledby="take-home"
+            className="grid gap-3 rounded-[24px] bg-[rgb(var(--nb-fg)/0.1)] p-4 shadow-[inset_0_0_0_1px_rgb(var(--nb-fg)/0.14)]"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 id="take-home" className="text-[17px] font-extrabold tracking-[-0.01em]">
+                  Take tonight home
+                </h2>
+                <p className="text-[13px] t-2">
+                  {playlists.length > 1
+                    ? `${ids.length} songs, ${PLAYLIST_MAX} at a time: YouTube opens no more at once.`
+                    : `${ids.length} ${ids.length === 1 ? "song" : "songs"} as a playlist to save.`}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={copyList}
+                className="btn-plain is-ghost -mt-1 -mr-2 min-h-11 shrink-0 gap-1.5 px-2.5 text-[13px]"
               >
-                <ListMusic className="size-5" aria-hidden />
-                Open in YouTube Music
-              </a>
-            ) : (
-              <div className="grid grid-cols-2 gap-2">
-                {playlists.map((chunk, i) => (
+                {copied === "yes" ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+                {copied === "yes" ? "Copied" : copied === "no" ? "Can’t copy here" : "Copy list"}
+              </button>
+            </div>
+            {playlists.map((chunk, i) => (
+              <div key={chunk[0]} className="grid gap-1.5">
+                {playlists.length > 1 && (
+                  <p className="text-[12px] font-semibold tabular-nums t-2">
+                    Songs {i * PLAYLIST_MAX + 1}–{i * PLAYLIST_MAX + chunk.length}
+                  </p>
+                )}
+                <div className="grid grid-cols-2 gap-2">
                   <a
-                    key={chunk[0]}
                     href={api.recapPlaylistUrl(chunk)}
                     target="_blank"
                     rel="noreferrer"
-                    className="btn-plain min-h-11 tabular-nums"
-                    aria-label={`Open songs ${i * PLAYLIST_MAX + 1} to ${i * PLAYLIST_MAX + chunk.length} as a playlist`}
+                    className="btn-plain is-primary min-h-10 gap-2 text-[14px]"
                   >
-                    <ListMusic className="size-4 t-2" aria-hidden />
-                    {i * PLAYLIST_MAX + 1}–{i * PLAYLIST_MAX + chunk.length}
+                    <YouTubeMusicLogo />
+                    YouTube Music
                   </a>
-                ))}
+                  <a
+                    href={api.recapPlaylistUrl(chunk, "youtube")}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn-plain min-h-10 gap-2 text-[14px] font-semibold"
+                  >
+                    <YouTubeLogo />
+                    YouTube
+                  </a>
+                </div>
               </div>
-            )}
-            <button type="button" onClick={copyList} className="btn-plain is-ghost min-h-11">
-              {copied === "yes" ? "Copied" : copied === "no" ? "Couldn’t copy on this link" : "Copy song list"}
-            </button>
+            ))}
             <p className="sr-only" role="status">
               {copied === "yes" ? "Song list copied" : ""}
             </p>
@@ -224,4 +238,25 @@ function hoursMinutes(seconds: number) {
 /** The song's reactions, biggest first. */
 function byCount(p: Played) {
   return (Object.entries(p.reactions ?? {}) as [Reaction, number][]).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+}
+
+// The two apps' own marks, drawn here: lucide has no brand icons.
+// On the red button: white disc, red ring and play, as YouTube Music draws it.
+function YouTubeMusicLogo() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-[18px]" aria-hidden>
+      <circle cx="12" cy="12" r="11" fill="#fff" />
+      <circle cx="12" cy="12" r="6.6" fill="none" stroke="var(--nb-accent-fill)" strokeWidth="1.3" />
+      <path d="M10 8.9v6.2l5.2-3.1z" fill="var(--nb-accent-fill)" />
+    </svg>
+  );
+}
+
+function YouTubeLogo() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-5" aria-hidden>
+      <rect x="1" y="4.5" width="22" height="15" rx="4.5" fill="#FF0000" />
+      <path d="M9.8 8.8v6.4l5.6-3.2z" fill="#fff" />
+    </svg>
+  );
 }
