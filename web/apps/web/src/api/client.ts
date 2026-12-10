@@ -127,6 +127,7 @@ export type RoomInfo = {
   player: PlayerStatus;
   joinUrl: string; // LAN link, e.g. http://192.168.1.87:8080/join/35AA
   avatars: { all: string[]; taken: string[] | null }; // faces to pick on joining
+  googleClientId: string; // the host's Google client, for guests to link YouTube with (api/google.ts); "" = not offered
 };
 
 /** One song the jam heard (mirrors room.Played). */

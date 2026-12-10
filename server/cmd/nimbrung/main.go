@@ -55,6 +55,9 @@ func main() {
 		hostKey   = flag.String("host-key", "", "secret that grants host powers (default: random)")
 		publicURL = flag.String("public-url", "", "address guests join on from anywhere, like https://jam.example.com (default: this laptop's Wi-Fi address)")
 		authorize = flag.Bool("authorize", false, "only get player access (the host clicks Allow in YouTube Music), cache it in -token-file and exit")
+		// "web" because Google has several kinds of client ID, and only a
+		// Web application one signs people in from a page.
+		googleWebID = flag.String("google-web-client-id", "", "OAuth client ID (Web application) of your Google Cloud project: lets guests link YouTube and pick from their own playlists. Needs an https -public-url listed as its JavaScript origin")
 	)
 	flag.Parse()
 	// flag stops at the first word without a dash, so `-code K7QX extra`
@@ -116,6 +119,7 @@ func main() {
 		return guestURL(*listen, rm.Code())
 	}
 	handler := api.New(rm, *hostKey, joinURL, static, log)
+	handler.GoogleClientID = *googleWebID
 	if *lyricsURL != "" {
 		handler.Lyrics = lyrics.New(*lyricsURL)
 	}

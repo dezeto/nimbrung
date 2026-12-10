@@ -3,6 +3,7 @@
 import { expect, test } from "@playwright/test";
 
 import { LinkKind, albumIdFromUrl, playlistIdFromUrl, readLink, videoIdFromUrl } from "../src/lib/links";
+import { isoSeconds } from "../src/api/google";
 import { findMatch, matchesAny } from "../src/lib/match";
 
 const ID = "dQw4w9WgXcQ";
@@ -58,4 +59,16 @@ test("findMatch ignores case and accents and points into the original", () => {
   expect(findMatch("Pasang Surut", "ombak")).toBeUndefined();
   expect(matchesAny(["Biru", "Garam"], "gar")).toBe(true);
   expect(matchesAny(["Biru", undefined], "laut")).toBe(false);
+});
+
+test("isoSeconds reads the lengths Google writes", () => {
+  const cases: [string | undefined, number][] = [
+    ["PT3M5S", 185],
+    ["PT1H2M3S", 3723],
+    ["PT45S", 45],
+    ["PT2H", 7200],
+    ["P0D", 0], // a live stream
+    [undefined, 0],
+  ];
+  for (const [duration, want] of cases) expect(isoSeconds(duration), String(duration)).toBe(want);
 });

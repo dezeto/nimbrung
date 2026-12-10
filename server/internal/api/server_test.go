@@ -359,6 +359,23 @@ func TestRoomInfoTellsTheCodeOnlyToWhoeverMayKnowIt(t *testing.T) {
 	}
 }
 
+// The page is built into the binary, so this is how it learns the host's
+// Google client ID; "" keeps "Link YouTube" hidden.
+func TestRoomInfoCarriesTheGoogleClientID(t *testing.T) {
+	for _, id := range []string{"", "jam.apps.googleusercontent.com"} {
+		s := newTestServer()
+		s.GoogleClientID = id
+		var info struct {
+			GoogleClientID string `json:"googleClientId"`
+		}
+		rec := call(s, http.MethodGet, "/api/room", "")
+		_ = json.Unmarshal(rec.Body.Bytes(), &info)
+		if info.GoogleClientID != id {
+			t.Errorf("googleClientId %q, want %q: %s", info.GoogleClientID, id, rec.Body)
+		}
+	}
+}
+
 func TestJoinsFromOneNetworkPastTheLimitAreTooMany(t *testing.T) {
 	s := newTestServer()
 	status := 0
