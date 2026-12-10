@@ -43,11 +43,21 @@ func TestARestartKeepsGuestsAndWhoAddedWhat(t *testing.T) {
 		}
 	}
 
+	host := mustJoin(t, after, "Host", true)
+	rules := Rules{MaxAddsPerMinute: 0, SkipVotesNeeded: 5, AskToJoin: true}
+	if err := after.SetRules(host.ID, rules); err != nil {
+		t.Fatal(err)
+	}
+	_ = after.Refresh(ctx)
+
 	other := New("ZZZZ", "another jam", p, DefaultRules, nil)
 	if err := other.Persist(path); err != nil {
 		t.Fatal(err)
 	}
 	if _, ok := other.GuestBySession(rina.Session); ok {
 		t.Error("a room with another code took over the saved guests")
+	}
+	if got := other.State().Rules; got != rules {
+		t.Errorf("the next jam forgot the house rules: got %+v, want %+v", got, rules)
 	}
 }

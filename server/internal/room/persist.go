@@ -9,6 +9,7 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"time"
 )
 
 // saved is what survives a restart: who's in (with the session their cookie
@@ -17,6 +18,7 @@ import (
 // moment-to-moment and start fresh.
 type saved struct {
 	Code    string            `json:"code"`
+	Rules   *Rules            `json:"rules,omitempty"` // the host's, not the jam's: kept across codes
 	Guests  []savedGuest      `json:"guests"`
 	Owners  map[string]string `json:"owners"` // videoID -> guest ID
 	Kicked  []string          `json:"kicked"`
@@ -53,6 +55,13 @@ func (r *Room) Persist(path string) error {
 	var s saved
 	if err := json.Unmarshal(data, &s); err != nil {
 		return err
+	}
+	// House rules are the host's habit, so the next jam starts with them too,
+	// whatever its code. Files from before rules were saved keep the flags'.
+	if s.Rules != nil {
+		r.rules = *s.Rules
+		r.limiter = newLimiter(r.rules.MaxAddsPerMinute, time.Minute)
+		r.state.Rules = r.rules
 	}
 	if s.Code != r.code {
 		return nil // another room's jam: its guests and songs don't belong here
@@ -91,7 +100,7 @@ func (r *Room) saveLocked() {
 	if r.savePath == "" {
 		return
 	}
-	s := saved{Code: r.code, Owners: r.owners, Kicked: r.kicked, History: r.history}
+	s := saved{Code: r.code, Rules: &r.rules, Owners: r.owners, Kicked: r.kicked, History: r.history}
 	for _, g := range r.guests {
 		s.Guests = append(s.Guests, savedGuest{Guest: *g, Session: g.Session, IP: g.IP})
 	}

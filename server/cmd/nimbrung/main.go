@@ -48,7 +48,7 @@ func main() {
 		youtube   = flag.String("youtube", "https://music.youtube.com", "YouTube Music, asked anonymously for artists, playlists, suggestions and the autoplay guess")
 		stateFile = flag.String("state-file", configFile("jam.json"), "where guests and who added what are saved, so a restart keeps them (\"\" = don't save)")
 		clientID  = flag.String("client-id", "nimbrung", "client ID shown in the plugin's approval dialog")
-		maxAdds   = flag.Int("max-adds", room.DefaultRules.MaxAddsPerMinute, "max adds per guest per minute (0 = unlimited)")
+		maxAdds   = flag.Int("max-adds", room.DefaultRules.MaxAddsPerMinute, "max adds per guest per minute (0 = unlimited); the last jam's rules in -state-file win over this and the two below")
 		skipVotes = flag.Int("skip-votes", room.DefaultRules.SkipVotesNeeded, "votes needed to skip a song")
 		askToJoin = flag.Bool("ask-to-join", false, "new guests wait until the host lets them in")
 		poll      = flag.Duration("poll", time.Second, "how often to sync with the player")
