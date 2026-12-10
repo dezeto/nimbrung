@@ -1,6 +1,8 @@
 package api
 
 import (
+	"bytes"
+	"compress/gzip"
 	"encoding/json"
 	"io"
 	"io/fs"
@@ -8,6 +10,7 @@ import (
 	"net/url"
 	"path"
 	"strings"
+	"time"
 )
 
 func readJSON(r *http.Request, v any) error {
@@ -74,19 +77,73 @@ func cleanID(s string) string {
 
 // spaHandler serves the built UI and falls back to index.html for client
 // routes so TanStack Router deep links work on refresh.
+//
+// It sends text gzipped and says what a browser may keep. On the host's
+// Wi-Fi nothing sits between the laptop and the phone to do either (a tunnel
+// does), and the page is plain http there, where no service worker may keep
+// a copy: without this every load fetched the whole app again, three times
+// the size. Files under assets/ carry a hash of their contents in their
+// name, so a browser keeps them for good; the rest is asked for every time,
+// so a rebuild shows on the next load.
 func spaHandler(static fs.FS) http.Handler {
 	fileServer := http.FileServerFS(static)
+	zipped := gzipText(static)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
-		if p == "" {
-			p = "index.html"
-		}
-		if f, err := static.Open(p); err == nil {
+		if f, err := static.Open(p); err == nil && p != "" {
 			f.Close()
+		} else {
+			p = "index.html"
+			r.URL.Path = "/"
+		}
+		if strings.HasPrefix(p, "assets/") {
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		} else {
+			w.Header().Set("Cache-Control", "no-cache")
+		}
+		gz, ok := zipped[p]
+		if !ok {
 			fileServer.ServeHTTP(w, r)
 			return
 		}
-		r.URL.Path = "/"
-		fileServer.ServeHTTP(w, r)
+		w.Header().Add("Vary", "Accept-Encoding")
+		// ponytail: "gzip;q=0" would still get gzip; no browser sends that.
+		if !strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+			fileServer.ServeHTTP(w, r)
+			return
+		}
+		w.Header().Set("Content-Encoding", "gzip")
+		http.ServeContent(w, r, p, time.Time{}, bytes.NewReader(gz))
 	})
+}
+
+// gzipText gzips every text file in static once, at start, keyed by path.
+// Only extensions net/http names a type for: ServeContent would otherwise
+// sniff the gzipped bytes and call the file a zip. Pictures are compressed
+// already.
+func gzipText(static fs.FS) map[string][]byte {
+	zipped := map[string][]byte{}
+	_ = fs.WalkDir(static, ".", func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return nil
+		}
+		switch path.Ext(p) {
+		case ".js", ".css", ".html", ".svg", ".json":
+		default:
+			return nil
+		}
+		raw, err := fs.ReadFile(static, p)
+		if err != nil {
+			return nil
+		}
+		var buf bytes.Buffer
+		zw, _ := gzip.NewWriterLevel(&buf, gzip.BestCompression)
+		_, _ = zw.Write(raw)
+		_ = zw.Close()
+		if buf.Len() < len(raw) {
+			zipped[p] = buf.Bytes()
+		}
+		return nil
+	})
+	return zipped
 }
