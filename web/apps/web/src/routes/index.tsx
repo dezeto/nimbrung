@@ -13,7 +13,6 @@ import Loader from "@/components/loader";
 import { LyricsPanel } from "@/components/lyrics-panel";
 import { StickyMiniPlayer } from "@/components/mini-player";
 import { MadeWithTile } from "@/components/made-with";
-import { Mnemonic } from "@/components/mnemonic";
 import { NowPlayingCard } from "@/components/now-playing";
 import { ReorderableQueue } from "@/components/reorderable-queue";
 import { ShortcutHelp } from "@/components/shortcut-help";
@@ -284,10 +283,11 @@ function QueueScreen() {
           <Link
             to="/search"
             aria-keyshortcuts={ariaShortcut(Shortcut.AddSong)}
-            className="glass-btn is-primary h-[60px] gap-2 rounded-[20px] px-5 text-[17px]"
+            aria-label="Add a song"
+            title="Add a song"
+            className="glass-btn is-primary size-[60px] rounded-[20px] p-0"
           >
-            <Plus className="size-5" strokeWidth={2.4} />
-            <Mnemonic label="Add a song" shortcut={Shortcut.AddSong} />
+            <Plus className="size-7" strokeWidth={2.4} aria-hidden />
           </Link>
           <ChatSheet
             feed={room.feed ?? []}
