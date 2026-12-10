@@ -12,7 +12,7 @@ import { LiveStage } from "@/components/live-stage";
 import Loader from "@/components/loader";
 import { LyricsPanel } from "@/components/lyrics-panel";
 import { StickyMiniPlayer } from "@/components/mini-player";
-import { MadeWith } from "@/components/made-with";
+import { MadeWithTile } from "@/components/made-with";
 import { Mnemonic } from "@/components/mnemonic";
 import { NowPlayingCard } from "@/components/now-playing";
 import { ReorderableQueue } from "@/components/reorderable-queue";
@@ -269,7 +269,6 @@ function QueueScreen() {
               removingId={removeSong.isPending ? removeSong.variables : undefined}
             />
           </div>
-          <MadeWith className="mt-auto pt-10" />
         </section>
       )}
 
@@ -281,6 +280,7 @@ function QueueScreen() {
       />
       <footer className="fixed inset-x-0 bottom-0 mx-auto w-fit pb-[max(1.375rem,env(safe-area-inset-bottom))]">
         <nav aria-label="Song actions" className="flex gap-2.5">
+          <MadeWithTile />
           <Link
             to="/search"
             aria-keyshortcuts={ariaShortcut(Shortcut.AddSong)}

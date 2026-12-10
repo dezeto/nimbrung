@@ -1,6 +1,5 @@
 import type { NowPlaying } from "@/api/client";
 import { LyricsLines } from "@/components/lyrics-lines";
-import { MadeWith } from "@/components/made-with";
 import { useLyrics } from "@/hooks/use-lyrics";
 import { useSongTime } from "@/hooks/use-room-state";
 
@@ -18,7 +17,6 @@ export function LyricsPanel({ song, onSeek }: { song: NowPlaying; onSeek?: (at: 
         <LyricsLines lyrics={lyrics.data} loading={lyrics.isPending} time={time} onSeek={onSeek} />
       </div>
       {lyrics.data && <p className="text-center text-[11px] t-2">Lyrics from LRCLIB</p>}
-      <MadeWith />
     </section>
   );
 }
