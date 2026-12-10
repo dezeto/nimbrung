@@ -38,9 +38,12 @@ export function QueueRow({
   return (
     <li className={cn("row", mine && "is-mine", className)} {...li}>
       {dragHandle}
-      <div className="thumb">
-        {item.thumb && <img src={item.thumb} alt="" loading="lazy" className="size-full object-cover" />}
-      </div>
+      {/* A background, not an <img>: the drag picture drops the box's clip, and a
+          background is cropped and rounded by the box itself. */}
+      <div
+        className="thumb"
+        style={item.thumb ? { backgroundImage: `url(${JSON.stringify(item.thumb)})` } : undefined}
+      />
       <div className="row-text">
         <p className="row-title">{item.title}</p>
         <p className="row-sub">
