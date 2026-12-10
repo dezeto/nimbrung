@@ -70,7 +70,8 @@
 - **See the recap** of the night (the sparkle at the top of the queue, or
   `/recap`): time of music, songs played,
   reactions, the most loved song, the top DJ and the full list, which opens
-  as a YouTube playlist or copies as text.
+  in YouTube Music (50 songs at a time, ready to save to your own account) or
+  copies as text.
 
 <p align="center">
   <img src="docs/screenshots/search.png" width="250" alt="Add a song screen before typing: the search box, Songs, Videos and Playlists chips, a row of round artist photos under In this jam, song covers with a plus button under More like what's playing, saved songs, and the song playing in a bar at the bottom">
@@ -346,7 +347,8 @@ make lint    # gofmt, go vet, web type check
   directly, without the host's login;
   the title and artist of each song go to LRCLIB for lyrics (`-lyrics ""`
   turns that off), and the page loads its font from Google Fonts. No
-  accounts, no analytics.
+  accounts, no analytics. Opening the recap in YouTube Music sends that
+  list's video IDs to YouTube.
 - **What stays on it:** nicknames, who added what, and the address each guest
   joined from (for blocking), in the state file. Chat is never saved.
 
