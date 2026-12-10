@@ -24,7 +24,7 @@ html {
   /* No double-tap zoom when someone taps reactions quickly. */
   touch-action: manipulation;
   /* Keyboard focus never lands under the guest page's fixed "Add a song" bar. */
-  scroll-padding-bottom: 7rem;
+  scroll-padding-bottom: 9rem;
 }
 
 /* Mnemonic letters ("S̲kip") show only while Option/Alt is held; useShortcuts

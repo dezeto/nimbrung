@@ -13,7 +13,6 @@ import { usePlayedTonight, usePlaylist, useRowAdds } from "@/hooks/use-queue";
 import { useSaved } from "@/hooks/use-saved";
 import { requireGuest, useStillInTheJam } from "@/hooks/use-session";
 import { Shortcut, ariaShortcut, useShortcuts } from "@/hooks/use-shortcuts";
-import { MadeWith } from "@/components/made-with";
 
 export const Route = createFileRoute("/playlist/$playlistId")({
   // q is the search this was opened from, so Back lands on the same results.
@@ -67,7 +66,7 @@ function PlaylistScreen() {
         )}
       </PageHeader>
 
-      <main className="flex flex-1 flex-col px-4 pb-28">
+      <main className="flex flex-1 flex-col px-4 pb-[calc(var(--above-credit)+5.5rem)]">
         {unlinked ? (
           <LinkYouTube
             linking={youtube.link.isPending}
@@ -119,7 +118,6 @@ function PlaylistScreen() {
             })}
           </ul>
         )}
-        <MadeWith className="mt-auto pt-10" />
       </main>
       <MiniPlayer />
       <ShortcutHelp {...shortcuts} />

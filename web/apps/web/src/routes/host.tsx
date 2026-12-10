@@ -15,7 +15,6 @@ import {
 import { toast } from "sonner";
 
 import { AutoplayList } from "@/components/autoplay-list";
-import { MadeWith } from "@/components/made-with";
 import { BlockedList } from "@/components/blocked-list";
 import { EmptyQueue } from "@/components/empty-queue";
 import { GuestList } from "@/components/guest-list";
@@ -82,7 +81,6 @@ function NotHost({ status }: { status: Exclude<HostStatus, HostStatus.Ok> }) {
           ? "The server makes a new host key every time it starts. Open the latest Host link printed in the terminal."
           : "Open the Host link printed in the terminal when you started Nimbrung (it ends in ?key=…)."}
       </p>
-      <MadeWith className="fixed inset-x-0 bottom-[max(1.5rem,env(safe-area-inset-bottom))] px-4" />
     </main>
   );
 }
@@ -190,7 +188,7 @@ function HostDashboard() {
   );
 
   return (
-    <div className="min-h-svh">
+    <div className="min-h-svh pb-12">
       <header aria-label="Player" className="glass-toolbar sticky top-0 z-20">
         <div className="mx-auto flex max-w-[1400px] items-center gap-2 px-3 py-2 lg:flex-wrap lg:gap-x-[18px] lg:gap-y-3 lg:px-6 lg:py-3">
           <div role="group" aria-label="Playback" className="flex shrink-0 items-center gap-1 lg:gap-1.5">
@@ -503,7 +501,6 @@ function HostDashboard() {
               />
             </section>
           </div>
-          <MadeWith />
         </main>
       </div>
       <ShortcutHelp {...shortcuts} />

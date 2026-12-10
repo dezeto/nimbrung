@@ -1,8 +1,8 @@
 import { cn } from "@web/ui/lib/utils";
 
 /**
- * The quiet credit line at the foot of a screen, so a guest who likes the jam
- * knows where to get Nimbrung for their own.
+ * The quiet credit line, so a guest who likes the jam knows where to get
+ * Nimbrung for their own. The root pins one to the foot of every screen.
  */
 export function MadeWith({ className = "" }: { className?: string }) {
   return (
