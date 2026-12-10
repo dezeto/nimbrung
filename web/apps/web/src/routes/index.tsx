@@ -273,19 +273,18 @@ function QueueScreen() {
         </section>
       )}
 
-      {/* The dock floats over the list; the edge fades the rows out under it. */}
+      {/* The dock is a few small tiles floating over the list; the rows show around and under them. */}
       <StickyMiniPlayer
         shown={cardGone}
         onTap={() => window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}
         action={skipPill}
       />
-      <footer className="fixed inset-x-0 bottom-0 pb-[max(1.375rem,env(safe-area-inset-bottom))]">
-        <div className="edge-bottom" />
-        <nav aria-label="Song actions" className="relative mx-auto flex max-w-md gap-2.5 px-4">
+      <footer className="fixed inset-x-0 bottom-0 mx-auto w-fit pb-[max(1.375rem,env(safe-area-inset-bottom))]">
+        <nav aria-label="Song actions" className="flex gap-2.5">
           <Link
             to="/search"
             aria-keyshortcuts={ariaShortcut(Shortcut.AddSong)}
-            className="glass-btn is-primary is-capsule h-[60px] flex-1 gap-2 text-[17px]"
+            className="glass-btn is-primary h-[60px] gap-2 rounded-[20px] px-5 text-[17px]"
           >
             <Plus className="size-5" strokeWidth={2.4} />
             <Mnemonic label="Add a song" shortcut={Shortcut.AddSong} />

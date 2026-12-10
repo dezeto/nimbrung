@@ -649,18 +649,9 @@ html, body { overflow-x: clip; }
   .menu-row { display: flex; align-items: center; gap: 10px; width: 100%; height: 38px; padding: 0 10px; border-radius: 10px; font-size: 14px; text-align: left; }
   @media (hover: hover) { .menu-row:hover { background: rgb(var(--nb-fg) / 0.08); } }
   .menu-row .key { margin-left: auto; color: var(--lg-ink-muted); font-size: 13px; }
-
-  /* Scroll edge: content fades and blurs under the floating dock */
-  .edge-bottom {
-    position: absolute; left: 0; right: 0; bottom: 0; height: 170px; pointer-events: none;
-    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
-    background: linear-gradient(to top, rgb(var(--nb-shade) / 0.94) 35%, rgb(var(--nb-shade) / 0));
-    -webkit-mask-image: linear-gradient(to top, #000 55%, transparent);
-    mask-image: linear-gradient(to top, #000 55%, transparent);
-  }
 }
 @media (prefers-contrast: more), (prefers-contrast: high), (prefers-reduced-transparency: reduce) {
-  .edge-bottom, .edge-top::before { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .edge-top::before { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
 /* ===== shadcn pieces still in use: round them to match the glass =====

@@ -32,7 +32,7 @@ export function ChatSheet({ feed, meId, sending, error, onSend }: Props) {
         type="button"
         aria-haspopup="dialog"
         aria-label={unread > 0 ? `Chat, ${unread} new` : "Chat"}
-        className="glass-btn is-round is-lens glass-rim"
+        className="glass-btn is-round is-lens glass-rim rounded-[20px]"
         onClick={() => {
           dialog.current?.showModal();
           setOpen(true);
