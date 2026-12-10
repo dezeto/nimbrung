@@ -1,9 +1,11 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { HeadContent, Outlet, createRootRouteWithContext } from "@tanstack/react-router";
 import { Toaster } from "@web/ui/components/sonner";
+import { useEffect } from "react";
 
 import { AmbientBackdrop } from "@/components/ambient-backdrop";
 import { ThemeProvider } from "@/components/theme-provider";
+import { useRoomState } from "@/hooks/use-room-state";
 
 import "../index.css";
 
@@ -23,6 +25,13 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
 });
 
 function RootComponent() {
+  // The tab names the song, so a glance at the tab bar says what's playing.
+  const np = useRoomState()?.nowPlaying;
+  const title = np ? [np.title, np.artist].filter(Boolean).join(" · ") : "Nimbrung";
+  useEffect(() => {
+    document.title = title;
+  }, [title]);
+
   return (
     <>
       <HeadContent />

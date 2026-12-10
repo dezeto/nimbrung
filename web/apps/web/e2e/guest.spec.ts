@@ -36,6 +36,7 @@ test.describe("queue", () => {
 
     const card = page.getByRole("region", { name: "Now playing" });
     await expect(card.getByRole("heading", { name: NOW_TITLE })).toBeVisible();
+    await expect(page).toHaveTitle(`${NOW_TITLE} · ${NOW_ARTIST}`); // the tab names the song
     await expect(card.getByText(NOW_ARTIST)).toBeVisible();
 
     // One button opens the tray; it stays open for more taps and closes on Escape.
