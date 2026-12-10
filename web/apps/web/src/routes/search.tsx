@@ -12,6 +12,7 @@ import { ArtistStrip } from "@/components/artist-strip";
 import { LinkCard } from "@/components/link-card";
 import { MadeWith } from "@/components/made-with";
 import { MiniPlayer } from "@/components/mini-player";
+import { MyPlaylists } from "@/components/my-playlists";
 import { PlaylistRow } from "@/components/playlist-row";
 import { RecentSearches } from "@/components/recent-searches";
 import { SearchRow, SearchRowStatus } from "@/components/search-row";
@@ -21,6 +22,7 @@ import { VideoShelf } from "@/components/video-shelf";
 import { useAlbum, useAlbumStrip, useLikePlaying, useLinkedTrack, useVideoStrip } from "@/hooks/use-albums";
 import { QueryKey } from "@/hooks/query-keys";
 import { useArtistSearch, useJamArtists } from "@/hooks/use-artists";
+import { useMyPlaylists, useYouTubeLink } from "@/hooks/use-google";
 import { usePlayedTonight, usePlaylist, useRowAdds, useSearch, useSuggestions } from "@/hooks/use-queue";
 import { useRecentSearches } from "@/hooks/use-recent-searches";
 import { useRoomState } from "@/hooks/use-room-state";
@@ -114,6 +116,8 @@ function SearchScreen() {
   const { add, statusOf } = useRowAdds();
   const { isSaved } = useSaved();
   const { recent, remember, forget } = useRecentSearches();
+  const youtube = useYouTubeLink();
+  const mine = useMyPlaylists();
   const navigate = useNavigate();
   const setSearch = (next: { q?: string; type?: SearchKind }) =>
     navigate({
@@ -251,6 +255,19 @@ function SearchScreen() {
           <div className="flex flex-col gap-7 pt-1">
             {/* Right under the box, where the suggestions sit while typing. */}
             <RecentSearches recent={recent} onPick={runSearch} onClear={forget} />
+            {youtube.available && (
+              <MyPlaylists
+                id="mine"
+                linked={youtube.linked}
+                linking={youtube.link.isPending}
+                linkError={youtube.link.error?.message}
+                onLink={() => youtube.link.mutate()}
+                playlists={mine.data ?? []}
+                loading={mine.isPending}
+                error={mine.error?.message}
+                onRetry={() => mine.refetch()}
+              />
+            )}
             {/* One artist is just the song that's playing; two or more is a jam's taste. */}
             {jamArtists.length > 1 && <ArtistStrip id="jam-artists" heading="In this jam" artists={jamArtists} />}
             <SongShelf

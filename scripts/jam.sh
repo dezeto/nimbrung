@@ -17,7 +17,7 @@ HISTORY_OFF_PID="$HOME/.config/nimbrung/history-off.pid"  # the app a jam starte
 
 [ -f "$ENV_FILE" ] || { echo "Missing $ENV_FILE. The README's launcher section says what goes in it."; exit 1; }
 [ -x ./nimbrung ] || { echo "No ./nimbrung yet. Run make build in $PWD first."; exit 1; }
-. "$ENV_FILE" # NAME, CODE, HOST_KEY, TUNNEL, PUBLIC_URL
+. "$ENV_FILE" # NAME, CODE, HOST_KEY, TUNNEL, PUBLIC_URL, GOOGLE_WEB_CLIENT_ID (optional)
 # TUNNEL=ngrok runs ngrok on PUBLIC_URL, any other name is a cloudflared tunnel,
 # and a file with no TUNNEL or PUBLIC_URL is Wi-Fi only.
 if [ -z "${TUNNEL:-}" ] || [ -z "${PUBLIC_URL:-}" ]; then LOCAL=1; TUNNEL=""; fi
@@ -147,4 +147,6 @@ fi
   open "http://localhost:8080/host?key=$HOST_KEY"
 ) &
 
-./nimbrung -name "$NAME" -code "$CODE" -host-key "$HOST_KEY" -public-url "$PUBLIC_URL" "$@"
+# The Google client ID only when there is one: guests can then link YouTube.
+./nimbrung -name "$NAME" -code "$CODE" -host-key "$HOST_KEY" -public-url "$PUBLIC_URL" \
+  ${GOOGLE_WEB_CLIENT_ID:+-google-web-client-id "$GOOGLE_WEB_CLIENT_ID"} "$@"

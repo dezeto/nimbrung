@@ -56,6 +56,10 @@ type Server struct {
 
 	// Lyrics finds lyrics for /api/lyrics; nil turns lyrics off.
 	Lyrics *lyrics.Client
+	// GoogleClientID is the host's OAuth client (Web application type) that
+	// guests link YouTube with, in their own browser: we only hand out the
+	// ID, and never see a token. "" hides the feature.
+	GoogleClientID string
 
 	youtubeWeb string // tests point it at a stand-in
 }
@@ -182,7 +186,9 @@ func (s *Server) handleRoom(w http.ResponseWriter, r *http.Request) {
 		"rules":   st.Rules,
 		"player":  st.Player,
 		"joinUrl": joinURL,
-		"avatars": map[string]any{"all": room.Avatars, "taken": s.room.AvatarsTaken()},
+		// Public by design: Google ties the ID to the jam's address.
+		"googleClientId": s.GoogleClientID,
+		"avatars":        map[string]any{"all": room.Avatars, "taken": s.room.AvatarsTaken()},
 	})
 }
 

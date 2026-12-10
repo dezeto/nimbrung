@@ -55,6 +55,9 @@
   into the search box. A playlist or album link opens it to pick songs from,
   so guests can bring their own (public or unlisted; private ones can't be
   read).
+- **Link YouTube** (when the host has [set it up](#let-guests-link-youtube-optional))
+  to pick from their own playlists and likes, private ones too. The link
+  lives in their browser for an hour; Nimbrung's server never sees it.
 - **Save songs** with the heart, on what's playing or in search. The list
   stays on their phone for the next jam, under ♡ at the top of Add a song.
 - **Reorder** Up next with ↑/↓ (or drag with a mouse), remove their own songs,
@@ -256,6 +259,33 @@ Anyone with that URL can join, so share it only with your guests, and stop
 the tunnel (Ctrl-C) when the party's over. Opening `/host` through the tunnel
 URL makes the QR code show the tunnel address too.
 
+### Let guests link YouTube (optional)
+
+Guests can sign in with Google on their own phone and add from their own
+playlists and likes. Google needs to know your jam first, so this takes a
+Google Cloud project of your own, and it only works on an `https` address
+(a tunnel), not on the Wi-Fi link.
+
+1. In the [Google Cloud console](https://console.cloud.google.com/), make a
+   project and switch on **YouTube Data API v3** (APIs & Services → Library).
+2. Set up the OAuth consent screen as **External**, with the scope
+   `https://www.googleapis.com/auth/youtube.readonly`.
+3. Create an OAuth client of type **Web application**. Under **Authorized
+   JavaScript origins** put your jam's address, like `https://jam.example.com`.
+   It needs no redirect URI and you won't use its secret.
+4. Start Nimbrung with the client ID: `-google-web-client-id
+   1234-abc.apps.googleusercontent.com`, or
+   `GOOGLE_WEB_CLIENT_ID=1234-abc.apps.googleusercontent.com` in `jam.env`.
+
+Until Google has verified your project, it only lets in the people you list
+as **test users** (while the consent screen is in Testing), or shows everyone
+a "Google hasn't verified this app" page to click through, for 100 people at
+most (once it's In production). Reading someone's YouTube account is a scope
+Google reviews: verification asks for a privacy policy and a short video.
+
+The page asks Google directly from the guest's browser. Nimbrung only hands
+out the client ID, which isn't a secret.
+
 ### The launcher by hand (macOS)
 
 The setup window does all of this for you. To do it yourself:
@@ -348,7 +378,8 @@ make lint    # gofmt, go vet, web type check
   the title and artist of each song go to LRCLIB for lyrics (`-lyrics ""`
   turns that off), and the page loads its font from Google Fonts. No
   accounts, no analytics. Opening the recap in YouTube Music sends that
-  list's video IDs to YouTube.
+  list's video IDs to YouTube. A guest who links YouTube talks to Google from
+  their own phone: the laptop never sees their sign-in or their playlists.
 - **What stays on it:** nicknames, who added what, and the address each guest
   joined from (for blocking), in the state file. Chat is never saved.
 

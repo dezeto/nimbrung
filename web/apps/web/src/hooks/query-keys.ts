@@ -11,4 +11,5 @@ export enum QueryKey {
   Radio = "radio",
   Suggest = "suggest",
   Recap = "recap",
+  Mine = "mine", // the linked guest's own YouTube lists, asked of Google, not our server
 }
