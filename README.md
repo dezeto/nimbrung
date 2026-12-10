@@ -295,6 +295,13 @@ Wi-Fi link, so only guests on the same network can join. Without the app:
 `scripts/jam.sh` (or `scripts/jam.sh --local` for Wi-Fi only), which passes
 extra flags on to Nimbrung (`scripts/jam.sh -ask-to-join`).
 
+A jam's songs stay out of your YouTube history and recommendations when the
+jam is what opens YouTube Music: it starts the app with the reports that a
+song played blocked (through the app's own blocker, put back as it was when
+the jam stops). The app stays that way until you quit it, so quit and reopen
+it afterwards for your own listening to count again. If YouTube Music was
+already open, the jam leaves it alone and its songs do show in your history.
+
 ## Keyboard shortcuts (laptop)
 
 Hold **Option/Alt** to see which letter each button uses (⌥P play/pause,
