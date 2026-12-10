@@ -12,6 +12,7 @@ import { LiveStage } from "@/components/live-stage";
 import Loader from "@/components/loader";
 import { LyricsPanel } from "@/components/lyrics-panel";
 import { StickyMiniPlayer } from "@/components/mini-player";
+import { MadeWith } from "@/components/made-with";
 import { Mnemonic } from "@/components/mnemonic";
 import { NowPlayingCard } from "@/components/now-playing";
 import { ReorderableQueue } from "@/components/reorderable-queue";
@@ -221,7 +222,7 @@ function QueueScreen() {
       {lyricsOn && np ? (
         <LyricsPanel song={np} onSeek={me.guest.isHost ? (at) => seek.mutate(at) : undefined} />
       ) : (
-        <section aria-labelledby="up-next" className="swap-in flex flex-1 flex-col px-4 pt-5 pb-[calc(var(--above-credit)+10rem)]">
+        <section aria-labelledby="up-next" className="swap-in flex flex-1 flex-col px-4 pt-5 pb-32">
           <div className="flex items-center justify-between gap-3 pb-1">
             <h2 id="up-next" className="text-[17px] leading-[22px] font-semibold tracking-[-0.01em]">
               {savedTab ? "Saved" : "Up next"}
@@ -268,6 +269,7 @@ function QueueScreen() {
               removingId={removeSong.isPending ? removeSong.variables : undefined}
             />
           </div>
+          <MadeWith className="mt-auto pt-10" />
         </section>
       )}
 
@@ -277,7 +279,7 @@ function QueueScreen() {
         onTap={() => window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}
         action={skipPill}
       />
-      <footer className="fixed inset-x-0 bottom-0 mx-auto w-fit pb-[var(--above-credit)]">
+      <footer className="fixed inset-x-0 bottom-0 mx-auto w-fit pb-[max(1.375rem,env(safe-area-inset-bottom))]">
         <nav aria-label="Song actions" className="flex gap-2.5">
           <Link
             to="/search"

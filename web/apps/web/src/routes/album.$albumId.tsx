@@ -3,6 +3,7 @@ import { Skeleton } from "@web/ui/components/skeleton";
 import { ChevronLeft, Disc3 } from "lucide-react";
 
 import { ApiError, HttpStatus, type Track } from "@/api/client";
+import { MadeWith } from "@/components/made-with";
 import { MiniPlayer } from "@/components/mini-player";
 import { PageHeader, backClass } from "@/components/page-header";
 import { SearchRow, SearchRowStatus } from "@/components/search-row";
@@ -58,7 +59,7 @@ function AlbumScreen() {
         }
       />
 
-      <main className="flex flex-1 flex-col px-4 pb-[calc(var(--above-credit)+5.5rem)]">
+      <main className="flex flex-1 flex-col px-4 pb-28">
         {/* The cover scrolls away with the page: pinned, it would take half the screen from the songs. */}
         {album.isPending ? (
           <div className="flex items-end gap-4 pt-1 pb-5" aria-busy="true" aria-label="Loading the album…">
@@ -151,6 +152,7 @@ function AlbumScreen() {
             })}
           </ul>
         )}
+        <MadeWith className="mt-auto pt-10" />
       </main>
       <MiniPlayer />
       <ShortcutHelp {...shortcuts} />

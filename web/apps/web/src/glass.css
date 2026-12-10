@@ -784,14 +784,8 @@ dialog.chat-sheet { height: min(70svh, 640px); }
 .lyrics-dot { animation: lyrics-dot 1.2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .lyrics-dot { animation: none; } }
 
-/* The credit line, pinned at the foot of every screen (routes/__root.tsx). A small
-   capsule of glass so rows passing under it stay readable. --above-credit is where
-   the dock and the mini players start: the 20px capsule plus 8px of air. */
-:root { --above-credit: calc(max(0.375rem, env(safe-area-inset-bottom)) + 1.75rem); }
-.credit-pin { position: fixed; inset-inline: 0; bottom: max(0.375rem, env(safe-area-inset-bottom)); z-index: 10; margin-inline: auto; width: fit-content; padding: 2px 10px; border-radius: var(--lg-radius-full); white-space: nowrap; background: var(--lg-bg-toolbar); -webkit-backdrop-filter: blur(var(--lg-blur-sm)); backdrop-filter: blur(var(--lg-blur-sm)); }
-
 /* Queue sticky mini player: floats 12px above the 60px dock, slides in once the now-playing card is out of view */
-.sticky-mini { bottom: calc(var(--above-credit) + 60px + 12px); transition: opacity var(--lg-duration-fast) ease-out, transform var(--lg-duration-fast) ease-out, visibility 0s; }
+.sticky-mini { bottom: calc(max(1.375rem, env(safe-area-inset-bottom)) + 60px + 12px); transition: opacity var(--lg-duration-fast) ease-out, transform var(--lg-duration-fast) ease-out, visibility 0s; }
 .sticky-mini[data-shown="false"] { opacity: 0; transform: translateY(12px); visibility: hidden; transition: opacity var(--lg-duration-fast) ease-out, transform var(--lg-duration-fast) ease-out, visibility 0s var(--lg-duration-fast); }
 @media (prefers-reduced-motion: reduce) { .sticky-mini, .sticky-mini[data-shown="false"] { transition: none; transform: none; } }
 
