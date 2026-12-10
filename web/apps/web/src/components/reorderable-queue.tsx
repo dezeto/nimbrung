@@ -126,10 +126,8 @@ function withMove(queue: QueueItem[], { videoId, position }: SongMove) {
   return song ? queue.filter((q) => q !== song).toSpliced(position, 0, song) : queue;
 }
 
-// The line sits where the song will land: above the row when moving up, below it when moving down.
+// The line sits where the song will land: above the row when moving up, below it when moving down (glass.css draws it).
 function dropLine(from: number | undefined, over: number | undefined, i: number) {
   if (from === undefined || over !== i || over === from) return undefined;
-  return from > over
-    ? "shadow-[inset_0_2px_0_var(--color-primary)]"
-    : "shadow-[inset_0_-2px_0_var(--color-primary)]";
+  return from > over ? "is-drop-above" : "is-drop-below";
 }
