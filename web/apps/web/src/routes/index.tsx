@@ -24,7 +24,7 @@ import { WhosHere } from "@/components/whos-here";
 import { useComment, useLiveMoments, useNudge, useReact } from "@/hooks/use-live";
 import { useSeek } from "@/hooks/use-host";
 import { useMoveSong, useRemoveSong, useVoteSkip } from "@/hooks/use-queue";
-import { useRoomState } from "@/hooks/use-room-state";
+import { useRoomState, useSongTime } from "@/hooks/use-room-state";
 import { useSaved } from "@/hooks/use-saved";
 import { meQuery, requireGuest, roomInfoQuery, useStillInTheJam } from "@/hooks/use-session";
 import { Shortcut, ariaShortcut, useShortcuts } from "@/hooks/use-shortcuts";
@@ -54,6 +54,8 @@ function QueueScreen() {
   const showSaved = (on: boolean) =>
     navigate({ to: "/", search: { list: on ? "saved" : undefined }, replace: true, resetScroll: false });
   const np = room?.nowPlaying ?? null;
+  // Only for "plays in about 12 min" on the rows, so a slow clock will do.
+  const songTime = useSongTime(np, 15_000);
   const [lyricsOn, setLyricsOn] = useState(false);
   const seek = useSeek();
 
@@ -94,7 +96,7 @@ function QueueScreen() {
   const { skipVotes } = room;
   const { skipVotesNeeded } = room.rules;
   const mine = myNudge(room.nudges, me.guest.id);
-  const nowLeft = np && np.duration > 0 ? Math.max(0, np.duration - np.elapsed) : 0;
+  const nowLeft = np && np.duration > 0 ? np.duration - songTime : 0;
   const upNextLength = totalSeconds(upNext);
   const autoplayStartsIn = nowLeft + upNextLength;
   const votesToGo = skipVotesNeeded - skipVotes;
@@ -271,19 +273,18 @@ function QueueScreen() {
         </section>
       )}
 
-      {/* The dock floats over the list; the edge fades the rows out under it. */}
+      {/* The dock is a few small tiles floating over the list; the rows show around and under them. */}
       <StickyMiniPlayer
         shown={cardGone}
         onTap={() => window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}
         action={skipPill}
       />
-      <footer className="fixed inset-x-0 bottom-0 pb-[max(1.375rem,env(safe-area-inset-bottom))]">
-        <div className="edge-bottom" />
-        <nav aria-label="Song actions" className="relative mx-auto flex max-w-md gap-2.5 px-4">
+      <footer className="fixed inset-x-0 bottom-0 mx-auto w-fit pb-[max(1.375rem,env(safe-area-inset-bottom))]">
+        <nav aria-label="Song actions" className="flex gap-2.5">
           <Link
             to="/search"
             aria-keyshortcuts={ariaShortcut(Shortcut.AddSong)}
-            className="glass-btn is-primary is-capsule h-[60px] flex-1 gap-2 text-[17px]"
+            className="glass-btn is-primary h-[60px] gap-2 rounded-[20px] px-5 text-[17px]"
           >
             <Plus className="size-5" strokeWidth={2.4} />
             <Mnemonic label="Add a song" shortcut={Shortcut.AddSong} />

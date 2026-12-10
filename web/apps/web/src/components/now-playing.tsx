@@ -3,6 +3,7 @@ import { Infinity as InfinityIcon, MessageSquareQuote, Pause } from "lucide-reac
 import type { NowPlaying } from "@/api/client";
 import { ArtistLink } from "@/components/artist-link";
 import { SaveButton } from "@/components/save-button";
+import { useSongTime } from "@/hooks/use-room-state";
 import { formatDuration } from "@/lib/time";
 
 // The heart shows only when onSave is given: guests get it, the host screen doesn't.
@@ -16,6 +17,7 @@ type Props = {
 };
 
 export function NowPlayingCard({ song, saved = false, onSave, lyricsShown = false, onLyrics }: Props) {
+  const elapsed = useSongTime(song);
   if (!song) {
     return (
       <section
@@ -26,8 +28,6 @@ export function NowPlayingCard({ song, saved = false, onSave, lyricsShown = fals
       </section>
     );
   }
-  // The plugin can report elapsed past the end (seen: 253s of a 204s song).
-  const elapsed = song.duration > 0 ? Math.min(song.elapsed, song.duration) : song.elapsed;
   const progress = song.duration > 0 ? (elapsed / song.duration) * 100 : 0;
 
   // Like a music app's Now Playing: the artwork big and centred, no card

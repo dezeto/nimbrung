@@ -3,14 +3,15 @@ import type { ReactNode } from "react";
 import { ChevronUp } from "lucide-react";
 
 import type { NowPlaying } from "@/api/client";
-import { useRoomState } from "@/hooks/use-room-state";
+import { useRoomState, useSongTime } from "@/hooks/use-room-state";
 
 /**
  * The round art with how far the song is drawn as a ring around it, so the
  * bar takes no room from the title.
  */
 function ArtRing({ np }: { np: NowPlaying }) {
-  const pct = np.duration > 0 ? Math.min(np.elapsed / np.duration, 1) * 100 : 0;
+  const time = useSongTime(np);
+  const pct = np.duration > 0 ? (time / np.duration) * 100 : 0;
   return (
     <span className="relative size-11 shrink-0">
       <span className="block size-full overflow-hidden rounded-full bg-[rgb(var(--nb-fg)/0.1)]">

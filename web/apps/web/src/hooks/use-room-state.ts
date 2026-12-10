@@ -1,9 +1,10 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useReducer, useSyncExternalStore } from "react";
 
 import {
   ServerEvent,
   eventsUrl,
   type FeedEntry,
+  type NowPlaying,
   type ReactionSent,
   type RoomState,
 } from "@/api/client";
@@ -12,6 +13,7 @@ import {
 // closed when the last one unmounts. EventSource reconnects on its own, and
 // the server sends a full snapshot on connect, so there is nothing to resync.
 let state: RoomState | null = null;
+let heardAt = 0; // performance.now() when state landed
 let source: EventSource | null = null;
 const listeners = new Set<() => void>();
 
@@ -21,6 +23,7 @@ function subscribe(listener: () => void) {
     source = new EventSource(eventsUrl);
     source.addEventListener(ServerEvent.State, (e) => {
       state = JSON.parse(e.data);
+      heardAt = performance.now();
       listeners.forEach((l) => l());
     });
   }
@@ -36,6 +39,25 @@ function subscribe(listener: () => void) {
 /** Live room snapshot pushed over SSE; null until the first event lands. */
 export function useRoomState() {
   return useSyncExternalStore(subscribe, () => state);
+}
+
+/**
+ * Where the song is, in seconds. A song playing on isn't news, so the server
+ * sends no snapshot for it: this counts on from the last one, redrawing every
+ * `every` ms, up to the song's end (the plugin can report past it too).
+ */
+export function useSongTime(song: NowPlaying | null | undefined, every = 1000) {
+  const [, redraw] = useReducer((n: number) => n + 1, 0);
+  const playing = !!song && !song.isPaused;
+  useEffect(() => {
+    if (!playing) return;
+    const id = setInterval(redraw, every);
+    return () => clearInterval(id);
+  }, [playing, every]);
+
+  if (!song) return 0;
+  const time = song.elapsed + (playing ? (performance.now() - heardAt) / 1000 : 0);
+  return song.duration > 0 ? Math.min(time, song.duration) : time;
 }
 
 /** What each SSE event that is a moment, not a snapshot, carries. */
