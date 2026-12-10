@@ -10,8 +10,8 @@ import Loader from "@/components/loader";
 import { LyricsLines } from "@/components/lyrics-lines";
 import { QrCode } from "@/components/qr-code";
 import { useLiveMoments } from "@/hooks/use-live";
-import { useLyrics, useSongTime } from "@/hooks/use-lyrics";
-import { useRoomState } from "@/hooks/use-room-state";
+import { useLyrics } from "@/hooks/use-lyrics";
+import { useRoomState, useSongTime } from "@/hooks/use-room-state";
 import { roomInfoQuery } from "@/hooks/use-session";
 import { inviteUrl } from "@/lib/links";
 import { splitQueue } from "@/lib/queue";
@@ -36,7 +36,7 @@ function RoomView() {
   const moments = useLiveMoments("");
   const np = room?.nowPlaying ?? null;
   const lyrics = useLyrics(np?.videoId);
-  const time = useSongTime(np);
+  const time = useSongTime(np, 200); // lyric lines change on time
   const [lyricsOn, setLyricsOn] = useState(true);
   if (!room || !info) return <Loader />;
   // Karaoke when the song has lyrics and nobody switched to the queue.
@@ -48,7 +48,6 @@ function RoomView() {
   const next = (upNext.length > 0 ? upNext : autoplay).slice(0, NEXT_SHOWN);
   const latest = (room.feed ?? []).findLast((e) => e.kind === FeedKind.Comment);
   const invite = inviteUrl(info);
-  const elapsed = np ? (np.duration > 0 ? Math.min(np.elapsed, np.duration) : np.elapsed) : 0;
   const guests = room.guests?.length ?? 0;
 
   return (
@@ -89,9 +88,9 @@ function RoomView() {
                 </p>
                 {np.duration > 0 && (
                   <div className="flex items-center gap-3 text-base font-semibold tabular-nums t-2">
-                    <span>{formatDuration(elapsed)}</span>
+                    <span>{formatDuration(time)}</span>
                     <div className="progress h-1.5 flex-1">
-                      <i style={{ width: `${(elapsed / np.duration) * 100}%` }} />
+                      <i style={{ width: `${(time / np.duration) * 100}%` }} />
                     </div>
                     <span>{formatDuration(np.duration)}</span>
                   </div>
@@ -132,9 +131,9 @@ function RoomView() {
                   </p>
                   {np.duration > 0 && (
                     <div className="mt-4 flex items-center gap-4 text-xl font-semibold tabular-nums t-2">
-                      <span>{formatDuration(elapsed)}</span>
+                      <span>{formatDuration(time)}</span>
                       <div className="progress h-2 flex-1">
-                        <i style={{ width: `${(elapsed / np.duration) * 100}%` }} />
+                        <i style={{ width: `${(time / np.duration) * 100}%` }} />
                       </div>
                       <span>{formatDuration(np.duration)}</span>
                     </div>

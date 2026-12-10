@@ -43,7 +43,7 @@ import {
 } from "@/hooks/use-host";
 import { useComment, useLiveMoments, useReact } from "@/hooks/use-live";
 import { useMoveSong, useRemoveSong, useVoteSkip } from "@/hooks/use-queue";
-import { useRoomState } from "@/hooks/use-room-state";
+import { useRoomState, useSongTime } from "@/hooks/use-room-state";
 import { meQuery, roomInfoQuery, useStillInTheJam } from "@/hooks/use-session";
 import { Shortcut, ariaShortcut, useShortcuts } from "@/hooks/use-shortcuts";
 import { inviteUrl } from "@/lib/links";
@@ -111,6 +111,7 @@ function HostDashboard() {
 
   const invite = inviteUrl(info);
   const np = room?.nowPlaying ?? null;
+  const elapsed = useSongTime(np);
 
   function togglePlay() {
     if (np && !playPause.isPending) playPause.mutate(np.isPaused);
@@ -144,7 +145,7 @@ function HostDashboard() {
 
   const queue = room.queue ?? [];
   const { upNext, autoplay } = splitQueue(queue);
-  const nowLeft = np && np.duration > 0 ? Math.max(0, np.duration - np.elapsed) : 0;
+  const nowLeft = np && np.duration > 0 ? np.duration - elapsed : 0;
   const guests = room.guests ?? [];
   const reset = {
     guestIds: guests.filter((g) => g.id !== me.guest.id).map((g) => g.id),
@@ -156,7 +157,6 @@ function HostDashboard() {
   const kickFailed = kickGuest.isError
     ? { guestId: kickGuest.variables.guestId, error: kickGuest.error.message }
     : undefined;
-  const elapsed = np ? (np.duration > 0 ? Math.min(np.elapsed, np.duration) : np.elapsed) : 0;
   const removingId = removeSong.isPending ? removeSong.variables : undefined;
 
   // Flat round icon buttons, same look as the "?" shortcut hint.

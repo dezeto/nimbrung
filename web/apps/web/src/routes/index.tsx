@@ -24,7 +24,7 @@ import { WhosHere } from "@/components/whos-here";
 import { useComment, useLiveMoments, useNudge, useReact } from "@/hooks/use-live";
 import { useSeek } from "@/hooks/use-host";
 import { useMoveSong, useRemoveSong, useVoteSkip } from "@/hooks/use-queue";
-import { useRoomState } from "@/hooks/use-room-state";
+import { useRoomState, useSongTime } from "@/hooks/use-room-state";
 import { useSaved } from "@/hooks/use-saved";
 import { meQuery, requireGuest, roomInfoQuery, useStillInTheJam } from "@/hooks/use-session";
 import { Shortcut, ariaShortcut, useShortcuts } from "@/hooks/use-shortcuts";
@@ -54,6 +54,8 @@ function QueueScreen() {
   const showSaved = (on: boolean) =>
     navigate({ to: "/", search: { list: on ? "saved" : undefined }, replace: true, resetScroll: false });
   const np = room?.nowPlaying ?? null;
+  // Only for "plays in about 12 min" on the rows, so a slow clock will do.
+  const songTime = useSongTime(np, 15_000);
   const [lyricsOn, setLyricsOn] = useState(false);
   const seek = useSeek();
 
@@ -94,7 +96,7 @@ function QueueScreen() {
   const { skipVotes } = room;
   const { skipVotesNeeded } = room.rules;
   const mine = myNudge(room.nudges, me.guest.id);
-  const nowLeft = np && np.duration > 0 ? Math.max(0, np.duration - np.elapsed) : 0;
+  const nowLeft = np && np.duration > 0 ? np.duration - songTime : 0;
   const upNextLength = totalSeconds(upNext);
   const autoplayStartsIn = nowLeft + upNextLength;
   const votesToGo = skipVotesNeeded - skipVotes;

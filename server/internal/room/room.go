@@ -8,6 +8,7 @@ import (
 	"errors"
 	"log/slog"
 	mrand "math/rand/v2"
+	"reflect"
 	"regexp"
 	"slices"
 	"sort"
@@ -39,9 +40,12 @@ type Room struct {
 	kicked    []string          // sessions the host removed, oldest first; see Kick
 	blocked   []Blocked         // networks the host blocked, oldest first; see Block
 	limiter   *limiter
-	joins     *limiter // per IP; see Join
-	guesses   *limiter // wrong join codes per IP; see CheckCode
-	state     State    // last snapshot, rebuilt by Refresh
+	joins     *limiter  // per IP; see Join
+	guesses   *limiter  // wrong join codes per IP; see CheckCode
+	state     State     // last snapshot, rebuilt by Refresh
+	heardAt   time.Time // when the player said where the song in state is
+	sent      State     // the last snapshot broadcast; see newsLocked
+	sentAt    time.Time // heardAt of sent
 	subs      map[chan State]struct{}
 	live      liveShow // reactions and comments; see live.go
 	savePath  string   // where the jam is saved between restarts; "" = nowhere. See Persist
@@ -720,12 +724,13 @@ func (r *Room) SetRules(guestID string, rules Rules) error {
 // --- sync with the player -----------------------------------------------
 
 // Run polls the player every interval until ctx is done. Changes are
-// broadcast to subscribers.
+// broadcast to subscribers; a poll that finds nothing new is not (see
+// newsLocked).
 func (r *Room) Run(ctx context.Context, interval time.Duration) {
 	t := time.NewTicker(interval)
 	defer t.Stop()
 	for {
-		if err := r.Refresh(ctx); err != nil && !errors.Is(err, context.Canceled) {
+		if err := r.refresh(ctx, false); err != nil && !errors.Is(err, context.Canceled) {
 			r.log.Warn("refresh failed", "err", err)
 		}
 		select {
@@ -739,15 +744,21 @@ func (r *Room) Run(ctx context.Context, interval time.Duration) {
 // Refresh pulls now-playing and the queue from the player, rebuilds the
 // snapshot with attribution and broadcasts it. A player error is recorded
 // in State.Player rather than wiping the last good snapshot.
-func (r *Room) Refresh(ctx context.Context) error {
+func (r *Room) Refresh(ctx context.Context) error { return r.refresh(ctx, true) }
+
+// refresh is Refresh, which always broadcasts: it follows a command, and the
+// snapshot is the answer to that tap. The poll passes always false and stays
+// quiet when it found nothing new.
+func (r *Room) refresh(ctx context.Context, always bool) error {
 	np, err := r.player.NowPlaying(ctx)
+	heardAt := r.now()
 	if err != nil {
-		r.setPlayerError(err)
+		r.setPlayerError(err, always)
 		return err
 	}
 	queue, err := r.player.Queue(ctx)
 	if err != nil {
-		r.setPlayerError(err)
+		r.setPlayerError(err, always)
 		return err
 	}
 	autoplay := autoplayAfter(r.player.Autoplay(ctx), queue, np)
@@ -835,9 +846,41 @@ func (r *Room) Refresh(ctx context.Context) error {
 	r.state.Guests = r.guestListLocked()
 	r.state.Player = PlayerStatus{Connected: true}
 	r.state.UpdatedAt = r.now()
+	r.heardAt = heardAt
 	r.saveLocked()
-	r.broadcastLocked()
+	if always || r.newsLocked() {
+		r.broadcastLocked()
+	}
 	return nil
+}
+
+// seekNoticed is how far the song must be from where the last snapshot put
+// it before the poll tells the screens. The player reports whole seconds, a
+// poll apart, so under two is rounding, not a seek.
+const seekNoticed = 2 * time.Second
+
+// newsLocked reports whether the snapshot says anything the last one sent
+// didn't. A song playing on isn't news: screens count the seconds themselves
+// (the web's useSongTime), and sending every screen the whole room once a
+// second to move a progress bar costs phones their battery. The song being
+// somewhere it wouldn't have played on to is news: a seek in the app, or a
+// stall.
+func (r *Room) newsLocked() bool {
+	now, sent := r.state, r.sent
+	now.UpdatedAt, sent.UpdatedAt = time.Time{}, time.Time{}
+	if now.NowPlaying != nil && sent.NowPlaying != nil {
+		is, was := *now.NowPlaying, *sent.NowPlaying
+		expected := time.Duration(was.Elapsed) * time.Second
+		if !was.IsPaused {
+			expected += r.heardAt.Sub(r.sentAt)
+		}
+		if (time.Duration(is.Elapsed)*time.Second - expected).Abs() >= seekNoticed {
+			return true
+		}
+		was.Elapsed = is.Elapsed
+		now.NowPlaying, sent.NowPlaying = &is, &was
+	}
+	return !reflect.DeepEqual(now, sent)
 }
 
 // AutoplayLength caps State.Autoplay: it hints where the music goes, and
@@ -868,12 +911,14 @@ func autoplayAfter(guess []ytm.Track, queue []ytm.QueueItem, np *ytm.NowPlaying)
 	return out
 }
 
-func (r *Room) setPlayerError(err error) {
+func (r *Room) setPlayerError(err error, always bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.state.Player = PlayerStatus{Connected: false, Error: err.Error()}
 	r.state.UpdatedAt = r.now()
-	r.broadcastLocked()
+	if always || r.newsLocked() {
+		r.broadcastLocked()
+	}
 }
 
 // Track finds a song that's playing or queued, by video ID.
@@ -914,6 +959,7 @@ func (r *Room) Subscribe() (<-chan State, func()) {
 }
 
 func (r *Room) broadcastLocked() {
+	r.sent, r.sentAt = r.state, r.heardAt
 	for ch := range r.subs {
 		select {
 		case ch <- r.state:

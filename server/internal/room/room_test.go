@@ -16,6 +16,8 @@ type fakePlayer struct {
 	queue   []ytm.Track
 	current int // index into queue; -1 = nothing playing
 	paused  bool
+	elapsed int         // where the song is, in seconds
+	down    error       // what NowPlaying fails with, if set
 	seekTo  float64     // where the last Seek went
 	guess   []ytm.Track // what Autoplay answers
 	volume  ytm.Volume
@@ -33,12 +35,15 @@ func newFake(tracks ...ytm.Track) *fakePlayer {
 }
 
 func (f *fakePlayer) NowPlaying(context.Context) (*ytm.NowPlaying, error) {
+	if f.down != nil {
+		return nil, f.down
+	}
 	if f.current < 0 || f.current >= len(f.queue) {
 		return nil, nil
 	}
 	track := f.queue[f.current]
 	track.ArtistID = "" // like the plugin's now-playing, which doesn't link the artist
-	return &ytm.NowPlaying{Track: track, IsPaused: f.paused}, nil
+	return &ytm.NowPlaying{Track: track, Elapsed: f.elapsed, IsPaused: f.paused}, nil
 }
 func (f *fakePlayer) Queue(context.Context) ([]ytm.QueueItem, error) {
 	out := make([]ytm.QueueItem, len(f.queue))
@@ -643,6 +648,72 @@ func TestSubscribeGetsSnapshots(t *testing.T) {
 		}
 	case <-time.After(time.Second):
 		t.Fatal("no snapshot after join")
+	}
+}
+
+// The poll says nothing while the song just plays on: screens count the
+// seconds themselves. A change, or the song not being where it would have
+// played on to, is news.
+func TestPollOnlyBroadcastsNews(t *testing.T) {
+	p := newFake(ytm.Track{VideoID: "a", Title: "A", Duration: 200})
+	r := newTestRoom(p)
+	clock := time.Unix(1000, 0)
+	r.now = func() time.Time { return clock }
+	ctx := context.Background()
+	if err := r.Refresh(ctx); err != nil {
+		t.Fatal(err)
+	}
+	ch, cancel := r.Subscribe()
+	defer cancel()
+	<-ch // initial
+
+	cases := []struct {
+		name    string
+		change  func() // what happens in the player before the poll
+		after   time.Duration
+		elapsed int
+		want    bool
+	}{
+		{"the song plays on", nil, time.Second, 1, false},
+		{"a second late is rounding", nil, 3 * time.Second, 5, false},
+		{"a seek in the app", nil, time.Second, 60, true},
+		{"in step with the seek", nil, 10 * time.Second, 70, false},
+		{"paused", func() { p.paused = true }, time.Second, 71, true},
+		{"stays paused", nil, time.Minute, 71, false},
+		{"plays again", func() { p.paused = false }, time.Second, 71, true},
+		{"the next song", func() { p.queue = append(p.queue, ytm.Track{VideoID: "b"}); p.current = 1 }, time.Second, 0, true},
+		{"the app closes", func() { p.down = errors.New("connection refused") }, time.Second, 0, true},
+		{"still closed", nil, time.Second, 0, false},
+		{"the app is back", func() { p.down = nil }, 30 * time.Second, 31, true},
+	}
+	for _, c := range cases {
+		if c.change != nil {
+			c.change()
+		}
+		clock = clock.Add(c.after)
+		p.elapsed = c.elapsed
+		if err := r.refresh(ctx, false); err != nil && p.down == nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		got := false
+		select {
+		case <-ch:
+			got = true
+		default:
+		}
+		if got != c.want {
+			t.Errorf("%s: broadcast = %v, want %v", c.name, got, c.want)
+		}
+	}
+
+	// A command still tells everyone, changed or not: it's the answer to a tap.
+	if err := r.Refresh(ctx); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-ch:
+	default:
+		t.Error("Refresh didn't broadcast")
 	}
 }
 
