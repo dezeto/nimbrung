@@ -13,7 +13,7 @@ import { backClass } from "@/components/page-header";
 // Public like the Room view: what played is on the TV anyway.
 export const Route = createFileRoute("/recap")({ component: RecapScreen });
 
-// YouTube's watch_videos link takes 50 songs at most.
+// The server's playlist link takes 50 songs at most, as YouTube does.
 const PLAYLIST_MAX = 50;
 
 const total = (p: Played) => Object.values(p.reactions ?? {}).reduce((a, n) => a + (n ?? 0), 0);
@@ -134,25 +134,25 @@ function RecapScreen() {
                 Take tonight home
               </h2>
               {playlists.length > 1 && (
-                <p className="text-[13px] t-2">YouTube opens {PLAYLIST_MAX} songs at a time.</p>
+                <p className="text-[13px] t-2">YouTube Music opens {PLAYLIST_MAX} songs at a time.</p>
               )}
             </div>
             {playlists.length === 1 ? (
               <a
-                href={playlistUrl(playlists[0])}
+                href={api.recapPlaylistUrl(playlists[0])}
                 target="_blank"
                 rel="noreferrer"
                 className="glass-btn is-primary is-capsule h-[52px] gap-2 text-base"
               >
                 <ListMusic className="size-5" aria-hidden />
-                Open as playlist
+                Open in YouTube Music
               </a>
             ) : (
               <div className="grid grid-cols-2 gap-2">
                 {playlists.map((chunk, i) => (
                   <a
                     key={chunk[0]}
-                    href={playlistUrl(chunk)}
+                    href={api.recapPlaylistUrl(chunk)}
                     target="_blank"
                     rel="noreferrer"
                     className="btn-plain min-h-11 tabular-nums"
@@ -215,8 +215,6 @@ function Stat({ value, label, note, titled }: StatProps) {
     </div>
   );
 }
-
-const playlistUrl = (ids: string[]) => `https://www.youtube.com/watch_videos?video_ids=${ids.join(",")}`;
 
 function hoursMinutes(seconds: number) {
   const m = Math.round(seconds / 60);

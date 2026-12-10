@@ -11,6 +11,9 @@ if [ "${1:-}" = "--local" ]; then LOCAL=1; shift; fi
 
 ENV_FILE="$HOME/.config/nimbrung/jam.env"
 YTM_CONFIG="$HOME/Library/Application Support/YouTube Music/config.json"
+NO_HISTORY="$HOME/.config/nimbrung/no-history.txt"        # block list the app loads
+BLOCKER_WAS="$HOME/.config/nimbrung/ytm-blocker-was.json" # its blocker settings before the jam
+HISTORY_OFF_PID="$HOME/.config/nimbrung/history-off.pid"  # the app a jam started with history off
 
 [ -f "$ENV_FILE" ] || { echo "Missing $ENV_FILE. The README's launcher section says what goes in it."; exit 1; }
 [ -x ./nimbrung ] || { echo "No ./nimbrung yet. Run make build in $PWD first."; exit 1; }
@@ -23,20 +26,44 @@ if [ "$LOCAL" = 0 ]; then
   command -v "$TOOL" >/dev/null || { echo "$TOOL isn't installed. Run brew install $TOOL, then start again."; exit 1; }
 fi
 
-if ! pgrep -xq "YouTube Music"; then
-  # The app sometimes switches its API Server off, and only reads the
-  # setting at start, so turn it back on before opening it.
-  # Only this Mac talks to the plugin, as the setup window sets it up; a
-  # hostname you set yourself stays.
-  [ -f "$YTM_CONFIG" ] && python3 -I - "$YTM_CONFIG" <<'PY'
-import json, os, sys, tempfile
-path = sys.argv[1]
+# Edits the app's config, which it only reads at start. "start" turns its API
+# Server back on (the app sometimes switches it off; only this Mac talks to
+# it, and a hostname you set yourself stays) and points its blocker at
+# NO_HISTORY. "restore" puts the blocker's settings back as they were.
+ytm_config() {
+  [ -f "$YTM_CONFIG" ] || return 0
+  python3 -I - "$YTM_CONFIG" "$1" "$NO_HISTORY" "$BLOCKER_WAS" <<'PY'
+import json, os, pathlib, sys, tempfile
+path, mode, no_history, blocker_was = sys.argv[1:5]
 with open(path) as f:
     config = json.load(f)
-server = config.setdefault("plugins", {}).setdefault("api-server", {})
-if not server.get("enabled") or "hostname" not in server:
-    server["enabled"] = True
-    server.setdefault("hostname", "127.0.0.1")
+before = json.dumps(config)
+plugins = config.setdefault("plugins", {})
+if mode == "start":
+    server = plugins.setdefault("api-server", {})
+    if not server.get("enabled") or "hostname" not in server:
+        server["enabled"] = True
+        server.setdefault("hostname", "127.0.0.1")
+    # A copy left by a jam that died already holds the settings from before.
+    if not os.path.exists(blocker_was):
+        with open(blocker_was, "w") as f:
+            json.dump(plugins.get("do-not-track"), f)
+    with open(blocker_was) as f:
+        blocker = json.load(f) or {}
+    if not blocker.get("enabled"):
+        # It was off: our list alone, so a jam doesn't start blocking ads too.
+        blocker.update(enabled=True, disableDefaultLists=True, additionalBlockLists=[])
+    blocker["blocker"] = "With blocklists"
+    blocker["additionalBlockLists"] = blocker.get("additionalBlockLists", []) + [pathlib.Path(no_history).as_uri()]
+    plugins["do-not-track"] = blocker
+else:
+    with open(blocker_was) as f:
+        was = json.load(f)
+    if was is None:
+        plugins.pop("do-not-track", None)
+    else:
+        plugins["do-not-track"] = was
+if json.dumps(config) != before:
     # A new file renamed over the old one, so a crash can't leave it cut short.
     fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".config.json.")
     try:
@@ -49,8 +76,37 @@ if not server.get("enabled") or "hostname" not in server:
     except BaseException:
         os.unlink(tmp)
         raise
+if mode == "restore":
+    os.unlink(blocker_was)
 PY
+}
+
+# Background jobs die with the script, however it ends, and the app's blocker
+# settings go back: the running app keeps what it read at start.
+cleanup() {
+  kill $(jobs -p) 2>/dev/null || true
+  # Says nothing: the menu-bar app shows the script's last line as why it stopped.
+  if [ -f "$BLOCKER_WAS" ]; then ytm_config restore || true; fi
+}
+trap cleanup EXIT
+
+# True when the YouTube Music that's open is one a jam started with history off.
+history_is_off() {
+  [ -f "$HISTORY_OFF_PID" ] && [ "$(cat "$HISTORY_OFF_PID")" = "$(pgrep -x "YouTube Music" | head -1)" ]
+}
+
+STARTED_YTM=0
+if ! pgrep -xq "YouTube Music"; then
+  # A jam's songs stay out of the host's YouTube history and recommendations:
+  # the app's blocker drops the reports that a song played. Plays don't count
+  # for the artist either while it's on.
+  printf '%s\n' '||youtube.com/api/stats/playback' '||youtube.com/api/stats/delayplay' '||youtube.com/api/stats/watchtime' > "$NO_HISTORY"
+  ytm_config start
   open -a "YouTube Music"
+  STARTED_YTM=1
+elif ! history_is_off; then
+  # ponytail: never restarts the app itself, that would empty Up next mid-party.
+  echo "YouTube Music was already open, so this jam's songs will show in your YouTube history. To keep them out, quit it and start the jam again."
 fi
 
 echo "Waiting for YouTube Music…"
@@ -63,8 +119,7 @@ curl -s -o /dev/null http://127.0.0.1:26538/ || {
   exit 1
 }
 
-# Background jobs die with the script, however it ends.
-trap 'kill $(jobs -p) 2>/dev/null || true' EXIT
+if [ "$STARTED_YTM" = 1 ]; then pgrep -x "YouTube Music" | head -1 > "$HISTORY_OFF_PID"; fi
 
 if [ "$LOCAL" = 1 ]; then
   # Wi-Fi only: no tunnel, and the server's own LAN link goes in the QR.

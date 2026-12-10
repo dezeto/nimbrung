@@ -60,6 +60,8 @@ type Server struct {
 	// guests link YouTube with, in their own browser: we only hand out the
 	// ID, and never see a token. "" hides the feature.
 	GoogleClientID string
+
+	youtubeWeb string // tests point it at a stand-in
 }
 
 // New builds the handler. static is the built web UI (may be nil in dev,
@@ -68,7 +70,7 @@ func New(r *room.Room, hostKey string, joinURL func() string, static fs.FS, log 
 	if log == nil {
 		log = slog.Default()
 	}
-	s := &Server{room: r, hostKey: hostKey, joinURL: joinURL, log: log, mux: http.NewServeMux(), art: newArtClient()}
+	s := &Server{room: r, hostKey: hostKey, joinURL: joinURL, log: log, mux: http.NewServeMux(), art: newArtClient(), youtubeWeb: youtubeWeb}
 	s.routes(static)
 	return s
 }
@@ -83,6 +85,7 @@ func (s *Server) routes(static fs.FS) {
 	// jam are looked up, so it's no open door to LRCLIB.
 	m.HandleFunc("GET /api/lyrics/{videoId}", s.handleLyrics)
 	m.HandleFunc("GET /api/recap", s.handleRecap)
+	m.HandleFunc("GET /api/recap/playlist", s.handleRecapPlaylist)
 	m.HandleFunc("POST /api/join", s.handleJoin)
 	m.HandleFunc("POST /api/leave", s.withGuest(s.handleLeave))
 	m.HandleFunc("GET /api/me", s.withGuestOrWaiting(s.handleMe))

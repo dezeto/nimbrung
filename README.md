@@ -73,7 +73,8 @@
 - **See the recap** of the night (the sparkle at the top of the queue, or
   `/recap`): time of music, songs played,
   reactions, the most loved song, the top DJ and the full list, which opens
-  as a YouTube playlist or copies as text.
+  in YouTube Music (50 songs at a time, ready to save to your own account) or
+  copies as text.
 
 <p align="center">
   <img src="docs/screenshots/search.png" width="250" alt="Add a song screen before typing: the search box, Songs, Videos and Playlists chips, a row of round artist photos under In this jam, song covers with a plus button under More like what's playing, saved songs, and the song playing in a bar at the bottom">
@@ -325,6 +326,13 @@ Wi-Fi link, so only guests on the same network can join. Without the app:
 `scripts/jam.sh` (or `scripts/jam.sh --local` for Wi-Fi only), which passes
 extra flags on to Nimbrung (`scripts/jam.sh -ask-to-join`).
 
+A jam's songs stay out of your YouTube history and recommendations when the
+jam is what opens YouTube Music: it starts the app with the reports that a
+song played blocked (through the app's own blocker, put back as it was when
+the jam stops). The app stays that way until you quit it, so quit and reopen
+it afterwards for your own listening to count again. If YouTube Music was
+already open, the jam leaves it alone and its songs do show in your history.
+
 ## Keyboard shortcuts (laptop)
 
 Hold **Option/Alt** to see which letter each button uses (⌥P play/pause,
@@ -369,7 +377,8 @@ make lint    # gofmt, go vet, web type check
   directly, without the host's login;
   the title and artist of each song go to LRCLIB for lyrics (`-lyrics ""`
   turns that off), and the page loads its font from Google Fonts. No
-  accounts, no analytics. A guest who links YouTube talks to Google from
+  accounts, no analytics. Opening the recap in YouTube Music sends that
+  list's video IDs to YouTube. A guest who links YouTube talks to Google from
   their own phone: the laptop never sees their sign-in or their playlists.
 - **What stays on it:** nicknames, who added what, and the address each guest
   joined from (for blocking), in the state file. Chat is never saved.
