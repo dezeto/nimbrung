@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 
 import { type Album, ApiError, HttpStatus } from "@/api/client";
 import { AlbumStrip } from "@/components/album-strip";
+import { MadeWith } from "@/components/made-with";
 import { MiniPlayer } from "@/components/mini-player";
 import { PageHeader, backClass } from "@/components/page-header";
 import { SearchRow, SearchRowStatus } from "@/components/search-row";
@@ -158,7 +159,7 @@ function ArtistScreen() {
         )}
       </PageHeader>
 
-      <main className="flex flex-1 flex-col px-4 pb-[calc(var(--above-credit)+5.5rem)]">
+      <main className="flex flex-1 flex-col px-4 pb-28">
         {artist.isPending ? (
           <ul aria-label="Loading songs…" aria-busy="true">
             {Array.from({ length: 6 }, (_, i) => (
@@ -217,6 +218,7 @@ function ArtistScreen() {
             </section>
           </div>
         )}
+        <MadeWith className="mt-auto pt-10" />
       </main>
       <MiniPlayer />
       <ShortcutHelp {...shortcuts} />

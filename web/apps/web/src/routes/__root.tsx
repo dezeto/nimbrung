@@ -1,10 +1,9 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { HeadContent, Outlet, createRootRouteWithContext, useLocation } from "@tanstack/react-router";
+import { HeadContent, Outlet, createRootRouteWithContext } from "@tanstack/react-router";
 import { Toaster } from "@web/ui/components/sonner";
 import { useEffect } from "react";
 
 import { AmbientBackdrop } from "@/components/ambient-backdrop";
-import { MadeWith } from "@/components/made-with";
 import { ThemeProvider } from "@/components/theme-provider";
 import { useRoomState } from "@/hooks/use-room-state";
 
@@ -32,8 +31,6 @@ function RootComponent() {
   useEffect(() => {
     document.title = title;
   }, [title]);
-  // The room view has its own credit, sized for a TV across the room.
-  const onTv = useLocation({ select: (l) => l.pathname === "/room" });
 
   return (
     <>
@@ -42,13 +39,12 @@ function RootComponent() {
       <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
         <AmbientBackdrop />
         <Outlet />
-        {!onTv && <MadeWith className="credit-pin" />}
         {/* One quiet bar above the sticky "Add a song" button. */}
         <Toaster
           theme="system"
           position="bottom-center"
-          offset={{ bottom: "calc(var(--above-credit) + 4.5rem)" }}
-          mobileOffset={{ bottom: "calc(var(--above-credit) + 4.5rem)" }}
+          offset={{ bottom: "6rem" }}
+          mobileOffset={{ bottom: "6rem" }}
           visibleToasts={1}
           duration={3000}
           toastOptions={{

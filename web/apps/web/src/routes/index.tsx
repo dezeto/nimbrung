@@ -12,7 +12,7 @@ import { LiveStage } from "@/components/live-stage";
 import Loader from "@/components/loader";
 import { LyricsPanel } from "@/components/lyrics-panel";
 import { StickyMiniPlayer } from "@/components/mini-player";
-import { Mnemonic } from "@/components/mnemonic";
+import { MadeWithTile } from "@/components/made-with";
 import { NowPlayingCard } from "@/components/now-playing";
 import { ReorderableQueue } from "@/components/reorderable-queue";
 import { ShortcutHelp } from "@/components/shortcut-help";
@@ -221,7 +221,7 @@ function QueueScreen() {
       {lyricsOn && np ? (
         <LyricsPanel song={np} onSeek={me.guest.isHost ? (at) => seek.mutate(at) : undefined} />
       ) : (
-        <section aria-labelledby="up-next" className="swap-in flex flex-1 flex-col px-4 pt-5 pb-[calc(var(--above-credit)+10rem)]">
+        <section aria-labelledby="up-next" className="swap-in flex flex-1 flex-col px-4 pt-5 pb-32">
           <div className="flex items-center justify-between gap-3 pb-1">
             <h2 id="up-next" className="text-[17px] leading-[22px] font-semibold tracking-[-0.01em]">
               {savedTab ? "Saved" : "Up next"}
@@ -277,15 +277,17 @@ function QueueScreen() {
         onTap={() => window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}
         action={skipPill}
       />
-      <footer className="fixed inset-x-0 bottom-0 mx-auto w-fit pb-[var(--above-credit)]">
+      <footer className="fixed inset-x-0 bottom-0 mx-auto w-fit pb-[max(1.375rem,env(safe-area-inset-bottom))]">
         <nav aria-label="Song actions" className="flex gap-2.5">
+          <MadeWithTile />
           <Link
             to="/search"
             aria-keyshortcuts={ariaShortcut(Shortcut.AddSong)}
-            className="glass-btn is-primary h-[60px] gap-2 rounded-[20px] px-5 text-[17px]"
+            aria-label="Add a song"
+            title="Add a song"
+            className="glass-btn is-primary size-[60px] rounded-[20px] p-0"
           >
-            <Plus className="size-5" strokeWidth={2.4} />
-            <Mnemonic label="Add a song" shortcut={Shortcut.AddSong} />
+            <Plus className="size-7" strokeWidth={2.4} aria-hidden />
           </Link>
           <ChatSheet
             feed={room.feed ?? []}

@@ -10,6 +10,7 @@ import { AlbumRow } from "@/components/album-row";
 import { AlbumStrip } from "@/components/album-strip";
 import { ArtistStrip } from "@/components/artist-strip";
 import { LinkCard } from "@/components/link-card";
+import { MadeWith } from "@/components/made-with";
 import { MiniPlayer } from "@/components/mini-player";
 import { MyPlaylists } from "@/components/my-playlists";
 import { PlaylistRow } from "@/components/playlist-row";
@@ -231,7 +232,7 @@ function SearchScreen() {
         </div>
       </AddSongHeader>
 
-      <main className="flex flex-1 flex-col px-4 pb-[calc(var(--above-credit)+5.5rem)]">
+      <main className="flex flex-1 flex-col px-4 pb-28">
         {link ? (
           <div className="pt-1">
             <LinkCard
@@ -365,6 +366,7 @@ function SearchScreen() {
             )}
           </div>
         )}
+        <MadeWith className="mt-auto pt-10" />
       </main>
       <MiniPlayer />
       <ShortcutHelp {...shortcuts} />

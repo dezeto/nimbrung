@@ -12,7 +12,7 @@ export function LyricsPanel({ song, onSeek }: { song: NowPlaying; onSeek?: (at: 
   const lyrics = useLyrics(song.videoId);
   const time = useSongTime(song, 200); // lyric lines change on time
   return (
-    <section aria-label="Lyrics" className="swap-in flex min-h-60 flex-1 flex-col gap-1 px-4 pb-[calc(var(--above-credit)+5.5rem)]">
+    <section aria-label="Lyrics" className="swap-in flex min-h-60 flex-1 flex-col gap-1 px-4 pb-28">
       <div className="min-h-0 flex-1">
         <LyricsLines lyrics={lyrics.data} loading={lyrics.isPending} time={time} onSeek={onSeek} />
       </div>
