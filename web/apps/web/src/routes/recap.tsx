@@ -7,7 +7,6 @@ import { api, type Played, Reaction } from "@/api/client";
 import { REACTION_LOOKS } from "@/components/reaction-bar";
 import { QueryKey } from "@/hooks/query-keys";
 import { who } from "@/lib/who";
-import { MadeWith } from "@/components/made-with";
 import { backClass } from "@/components/page-header";
 
 // Public like the Room view: what played is on the TV anyway.
@@ -57,7 +56,7 @@ function RecapScreen() {
   }
 
   return (
-    <main className="mx-auto flex min-h-svh w-full max-w-md flex-col gap-4 px-4 pt-3 pb-8">
+    <main className="mx-auto flex min-h-svh w-full max-w-md flex-col gap-4 px-4 pt-3 pb-16">
       <Link to="/" aria-label="Back to the jam" className={`${backClass} self-start text-[15px]`}>
         <ChevronLeft className="size-5" aria-hidden />
         Back
@@ -198,7 +197,6 @@ function RecapScreen() {
           </section>
         </>
       )}
-      <MadeWith className="mt-auto pt-8" />
     </main>
   );
 }

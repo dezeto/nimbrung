@@ -46,7 +46,7 @@ export function MiniPlayer() {
   const np = useRoomState()?.nowPlaying;
   if (!np) return null;
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 mx-auto max-w-md px-3.5 pb-[max(14px,env(safe-area-inset-bottom))]">
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 mx-auto max-w-md px-3.5 pb-[var(--above-credit)]">
       <Link
         to="/"
         aria-label={`Now playing: ${np.title} by ${np.artist}. Back to the queue`}
