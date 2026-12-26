@@ -17,6 +17,7 @@ import { PlaylistRow } from "@/components/playlist-row";
 import { RecentSearches } from "@/components/recent-searches";
 import { SearchRow, SearchRowStatus } from "@/components/search-row";
 import { ShortcutHelp } from "@/components/shortcut-help";
+import { ShelfShape, ShelfSkeleton } from "@/components/shelf-skeleton";
 import { SongShelf } from "@/components/song-shelf";
 import { VideoShelf } from "@/components/video-shelf";
 import { useAlbum, useAlbumStrip, useLikePlaying, useLinkedTrack, useVideoStrip } from "@/hooks/use-albums";
@@ -113,7 +114,7 @@ function SearchScreen() {
   const jamArtists = useJamArtists();
   const played = usePlayedTonight();
   useStillInTheJam();
-  const { add, statusOf } = useRowAdds();
+  const { add, statusOf, errorOf } = useRowAdds();
   const { isSaved } = useSaved();
   const { recent, remember, forget } = useRecentSearches();
   const youtube = useYouTubeLink();
@@ -177,7 +178,8 @@ function SearchScreen() {
   const playlists = results.data?.playlists ?? [];
   const albums = results.data?.albums ?? [];
   const isLookalike = lookalikes(tracks);
-  const hasStrips = artists.length + albumStrip.length + videoStrip.length > 0;
+  const hasStrips = artists.items.length + albumStrip.items.length + videoStrip.items.length > 0;
+  const stripsLoading = artists.loading || albumStrip.loading || videoStrip.loading;
   // A strip still asking may yet find something: no "Nothing found" until they've all answered.
   const stripsAsking =
     useIsFetching({
@@ -276,7 +278,7 @@ function SearchScreen() {
               heading={np?.artist ? `Like ${np.artist}` : "Like what’s playing"}
               tracks={alike}
               statusOf={statusOf}
-              error={add.error?.message}
+              errorOf={errorOf}
               onAdd={(track) => add.mutate({ videoId: track.videoId })}
             />
           </div>
@@ -306,28 +308,34 @@ function SearchScreen() {
             {results.data?.correctedQuery && (
               <p className="pt-2 text-xs t-2">Showing results for “{results.data.correctedQuery}”</p>
             )}
-            {hasStrips && (
+            {(hasStrips || stripsLoading) && (
               <div className="flex flex-col gap-7 pt-1 pb-7">
-                <ArtistStrip id="found-artists" heading="Artists" artists={artists} />
+                {artists.loading ? (
+                  <ShelfSkeleton shape={ShelfShape.Artists} />
+                ) : (
+                  <ArtistStrip id="found-artists" heading="Artists" artists={artists.items} />
+                )}
+                {albumStrip.loading && <ShelfSkeleton shape={ShelfShape.Albums} />}
                 <AlbumStrip
                   id="found-albums"
                   heading="Albums"
-                  albums={albumStrip}
+                  albums={albumStrip.items}
                   sub={(album) => [album.artist, album.year].filter(Boolean).join(" · ")}
                   seeAll={{ to: "/search", search: { q: search.q, type: SearchKind.Albums }, replace: true }}
                 />
+                {videoStrip.loading && <ShelfSkeleton shape={ShelfShape.Videos} />}
                 <VideoShelf
                   id="found-videos"
                   heading="Videos"
-                  videos={videoStrip}
+                  videos={videoStrip.items}
                   statusOf={statusOf}
-                  error={add.error?.message}
+                  errorOf={errorOf}
                   onAdd={addFound}
                   seeAll={{ to: "/search", search: { q: search.q, type: SearchKind.Videos }, replace: true }}
                 />
               </div>
             )}
-            {hasStrips && tracks.length > 0 && <h2 className="shelf-heading">Songs</h2>}
+            {(hasStrips || stripsLoading) && tracks.length > 0 && <h2 className="shelf-heading">Songs</h2>}
             <ul className="list">
               {playlists.map((playlist) => (
                 <PlaylistRow key={playlist.id} playlist={playlist} q={input.trim()} />
@@ -340,7 +348,7 @@ function SearchScreen() {
                   key={track.videoId}
                   track={track}
                   status={statusOf(track.videoId)}
-                  error={add.error?.message}
+                  error={errorOf(track.videoId)}
                   onAdd={() => addFound(track)}
                   saved={isSaved(track.videoId)}
                   showAlbum={isLookalike(track)}

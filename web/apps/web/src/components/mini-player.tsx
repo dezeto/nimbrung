@@ -21,6 +21,7 @@ function ArtRing({ np }: { np: NowPlaying }) {
         <svg aria-hidden viewBox="0 0 52 52" className="pointer-events-none absolute -inset-1 -rotate-90">
           <circle cx="26" cy="26" r="24.5" fill="none" strokeWidth="2.5" className="stroke-[rgb(var(--nb-fg)/0.16)]" />
           <circle
+            key={np.videoId} // a new song starts from empty, not by running the ring backwards
             cx="26"
             cy="26"
             r="24.5"

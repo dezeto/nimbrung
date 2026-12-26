@@ -34,6 +34,13 @@ func (l *limiter) allow(key string, now time.Time) bool {
 	return true
 }
 
+// undo takes back key's latest hit, for something allowed that then failed.
+func (l *limiter) undo(key string) {
+	if n := len(l.hits[key]); n > 0 {
+		l.hits[key] = l.hits[key][:n-1]
+	}
+}
+
 // remaining reports how many hits key has left in the current window.
 func (l *limiter) remaining(key string, now time.Time) int {
 	if l.max <= 0 {

@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Check, Disc3, Link as LinkIcon, ListMusic, LoaderCircle, Music, Plus, RotateCw, Volume2 } from "lucide-react";
 
-import { SearchRowStatus } from "@/components/search-row";
+import { SearchRowStatus, useJustAdded } from "@/components/search-row";
 import { LinkKind, type PastedLink } from "@/lib/links";
 
 type Props = {
@@ -94,6 +94,7 @@ export function LinkCard({ link, url, title, sub, thumb, status, added, error, o
 
 /** The song link's one button, or what became of it. */
 function SongAction({ status, added, error, onAdd }: Pick<Props, "status" | "added" | "error" | "onAdd">) {
+  const justAdded = useJustAdded(status);
   if (status === SearchRowStatus.Playing) {
     return (
       <p role="status" className="link-done t-mine">
@@ -104,7 +105,7 @@ function SongAction({ status, added, error, onAdd }: Pick<Props, "status" | "add
   if (status === SearchRowStatus.Queued || added) {
     return (
       <p role="status" className="link-done">
-        <Check className="size-[18px]" aria-hidden /> In the queue
+        <Check className={`size-[18px] ${justAdded ? "added-in" : ""}`} aria-hidden /> In the queue
       </p>
     );
   }

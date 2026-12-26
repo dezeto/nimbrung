@@ -6,7 +6,8 @@ import { useState } from "react";
 import { FeedKind } from "@/api/client";
 import { AutoplayMark } from "@/components/autoplay-mark";
 import { LiveStage } from "@/components/live-stage";
-import Loader from "@/components/loader";
+import { CrossfadeArt } from "@/components/crossfade-art";
+import { Connecting, Reconnecting } from "@/components/reconnecting";
 import { LyricsLines } from "@/components/lyrics-lines";
 import { QrCode } from "@/components/qr-code";
 import { useLiveMoments } from "@/hooks/use-live";
@@ -38,9 +39,14 @@ function RoomView() {
   const lyrics = useLyrics(np?.videoId);
   const time = useSongTime(np, 200); // lyric lines change on time
   const [lyricsOn, setLyricsOn] = useState(true);
-  if (!room || !info) return <Loader />;
+  // While the next song's lyrics load, the screen keeps the layout it has: it
+  // would otherwise jump to Up next and back on every song.
+  const lyricsLoading = !!np && lyrics.isPending;
+  const [hadLyrics, setHadLyrics] = useState(false);
+  if (!lyricsLoading && hadLyrics !== !!lyrics.data) setHadLyrics(!!lyrics.data);
+  if (!room || !info) return <Connecting />;
   // Karaoke when the song has lyrics and nobody switched to the queue.
-  const hasLyrics = !!lyrics.data;
+  const hasLyrics = lyricsLoading ? hadLyrics : !!lyrics.data;
   const showLyrics = lyricsOn && hasLyrics;
 
   const { upNext, autoplay } = splitQueue(room.queue ?? []);
@@ -54,6 +60,7 @@ function RoomView() {
     <main className="grid min-h-svh grid-cols-[minmax(0,1fr)_minmax(300px,360px)] gap-x-14 px-14 pt-6 pb-14">
       <LiveStage {...moments}>
         <div className="flex min-w-0 flex-col gap-10">
+          <Reconnecting className="self-start text-xl" />
           <div className="flex items-center gap-3">
             <Link to="/host" className="glass-btn is-capsule glass-rim h-11 gap-1 pr-4 pl-2.5">
               <ChevronLeft className="size-5" /> Host
@@ -72,20 +79,22 @@ function RoomView() {
           {showLyrics && np ? (
             <div className="flex min-h-0 min-w-0 gap-12">
               <div className="flex w-[min(360px,26vw)] shrink-0 flex-col gap-4">
-                <div className="aspect-square w-full overflow-hidden rounded-[28px] bg-[rgb(var(--nb-fg)/0.08)] shadow-[0_24px_60px_-20px_rgb(0_0_0/0.7),inset_0_0_0_1px_rgb(255_255_255/0.12)]">
-                  {np.thumb && <img src={np.thumb} alt="" className="size-full object-cover" />}
+                <div className="relative aspect-square w-full overflow-hidden rounded-[28px] bg-[rgb(var(--nb-fg)/0.08)] shadow-[0_24px_60px_-20px_rgb(0_0_0/0.7),inset_0_0_0_1px_rgb(255_255_255/0.12)]">
+                  <CrossfadeArt src={np.thumb} />
                 </div>
-                <h1 className="text-[36px] leading-[1.1] font-bold tracking-[-0.025em] text-balance">{np.title}</h1>
-                <p className="truncate text-[24px] leading-8 t-2">{np.artist}</p>
-                <p className="text-[20px] leading-7 t-2">
-                  {np.addedBy ? (
-                    <>
-                      Added by <span className="font-semibold text-[var(--lg-ink)]">{who(np.addedBy, np.addedByAvatar)}</span>
-                    </>
-                  ) : (
-                    <AutoplayMark labelled />
-                  )}
-                </p>
+                <div key={np.videoId} className="room-in flex flex-col gap-4">
+                  <h1 className="text-[36px] leading-[1.1] font-bold tracking-[-0.025em] text-balance">{np.title}</h1>
+                  <p className="truncate text-[24px] leading-8 t-2">{np.artist}</p>
+                  <p className="text-[20px] leading-7 t-2">
+                    {np.addedBy ? (
+                      <>
+                        Added by <span className="font-semibold text-[var(--lg-ink)]">{who(np.addedBy, np.addedByAvatar)}</span>
+                      </>
+                    ) : (
+                      <AutoplayMark labelled />
+                    )}
+                  </p>
+                </div>
                 {np.duration > 0 && (
                   <div className="flex items-center gap-3 text-base font-semibold tabular-nums t-2">
                     <span>{formatDuration(time)}</span>
@@ -97,15 +106,15 @@ function RoomView() {
                 )}
               </div>
               {/* LyricsLines scrolls on its own, so following the song never scrolls the page. */}
-              <div className="h-[calc(100svh-150px)] min-w-0 flex-1">
-                <LyricsLines lyrics={lyrics.data} loading={false} time={time} big />
+              <div className="swap-in h-[calc(100svh-150px)] min-w-0 flex-1">
+                <LyricsLines lyrics={lyrics.data} loading={lyricsLoading} time={time} big />
               </div>
             </div>
           ) : (
           <>
           <div className="flex min-w-0 items-end gap-10">
-            <div className="aspect-square w-[min(400px,32vw)] shrink-0 overflow-hidden rounded-[28px] bg-[rgb(var(--nb-fg)/0.08)] shadow-[0_24px_60px_-20px_rgb(0_0_0/0.7),inset_0_0_0_1px_rgb(255_255_255/0.12)]">
-              {np?.thumb && <img src={np.thumb} alt="" className="size-full object-cover" />}
+            <div className="relative aspect-square w-[min(400px,32vw)] shrink-0 overflow-hidden rounded-[28px] bg-[rgb(var(--nb-fg)/0.08)] shadow-[0_24px_60px_-20px_rgb(0_0_0/0.7),inset_0_0_0_1px_rgb(255_255_255/0.12)]">
+              <CrossfadeArt src={np?.thumb} />
             </div>
             <div className="flex min-w-0 flex-1 flex-col gap-3">
               {latest && (
@@ -116,19 +125,21 @@ function RoomView() {
               )}
               {np ? (
                 <>
-                  <h1 className="text-[64px] leading-[1.05] font-bold tracking-[-0.03em] text-balance">
-                    {np.title}
-                  </h1>
-                  <p className="truncate text-[30px] leading-9 t-2">{np.artist}</p>
-                  <p className="text-[26px] leading-8 t-2">
-                    {np.addedBy ? (
-                      <>
-                        Added by <span className="font-semibold text-[var(--lg-ink)]">{who(np.addedBy, np.addedByAvatar)}</span>
-                      </>
-                    ) : (
-                      <AutoplayMark labelled />
-                    )}
-                  </p>
+                  <div key={np.videoId} className="room-in flex flex-col gap-3">
+                    <h1 className="text-[64px] leading-[1.05] font-bold tracking-[-0.03em] text-balance">
+                      {np.title}
+                    </h1>
+                    <p className="truncate text-[30px] leading-9 t-2">{np.artist}</p>
+                    <p className="text-[26px] leading-8 t-2">
+                      {np.addedBy ? (
+                        <>
+                          Added by <span className="font-semibold text-[var(--lg-ink)]">{who(np.addedBy, np.addedByAvatar)}</span>
+                        </>
+                      ) : (
+                        <AutoplayMark labelled />
+                      )}
+                    </p>
+                  </div>
                   {np.duration > 0 && (
                     <div className="mt-4 flex items-center gap-4 text-xl font-semibold tabular-nums t-2">
                       <span>{formatDuration(time)}</span>
@@ -151,7 +162,7 @@ function RoomView() {
               </h2>
               <ul className="grid grid-cols-3 gap-6">
                 {next.map((item, i) => (
-                  <li key={`${item.videoId}-${i}`} className="flex min-w-0 items-center gap-5">
+                  <li key={`${item.videoId}-${i}`} className="room-in flex min-w-0 items-center gap-5">
                     <div className="size-[72px] shrink-0 overflow-hidden rounded-[14px] bg-[rgb(var(--nb-fg)/0.1)]">
                       {item.thumb && <img src={item.thumb} alt="" className="size-full object-cover" />}
                     </div>

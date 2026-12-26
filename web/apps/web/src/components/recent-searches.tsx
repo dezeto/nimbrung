@@ -19,7 +19,7 @@ export function RecentSearches({ recent, onPick, onClear }: Props) {
         <button
           type="button"
           onClick={onClear}
-          className="grid size-9 place-items-center rounded-full t-2 hover:text-[var(--lg-ink)]"
+          className="press grid size-9 place-items-center rounded-full t-2 hover:text-[var(--lg-ink)]"
           aria-label="Clear recent searches"
           title="Clear recent searches"
         >

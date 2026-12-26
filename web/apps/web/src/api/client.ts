@@ -188,6 +188,9 @@ export enum SearchKind {
   Albums = "albums",
 }
 
+/** A song by ID, or by a pasted or shared link. */
+export type SongToAdd = { videoId: string } | { url: string };
+
 /** position is the 0-based slot in Up Next the song should land in. */
 export type SongMove = { videoId: string; position: number };
 
@@ -200,6 +203,7 @@ export enum HttpMethod {
 
 /** Statuses the UI does more with than show the message. */
 export enum HttpStatus {
+  Unauthorized = 401, // this browser hasn't joined, or the server restarted and forgot it
   Gone = 410, // the host removed this browser's guest (room.ErrKicked)
   TooManyRequests = 429, // over a limit (room.ErrRateLimited, room.ErrTooFast)
   NotFound = 404,
@@ -215,6 +219,9 @@ export enum ServerEvent {
   Reaction = "reaction",
   Feed = "feed",
 }
+
+/** Names are at most this many characters (room.MaxNameLength). */
+export const MAX_NAME_LENGTH = 24;
 
 /** Comments are one line of at most this many characters (room.MaxCommentLength). */
 export const MAX_COMMENT_LENGTH = 80;
@@ -235,17 +242,26 @@ export class ApiError extends Error {
 
 /** Every guest call answers this once the host has removed the guest. */
 export const isKicked = (err: unknown) => err instanceof ApiError && err.status === HttpStatus.Gone;
+/** Every guest call answers this until this browser joins (again). */
+export const isNotJoined = (err: unknown) =>
+  err instanceof ApiError && err.status === HttpStatus.Unauthorized;
 export const isTooFast = (err: unknown) =>
   err instanceof ApiError && err.status === HttpStatus.TooManyRequests;
+
+// Said when there's no message from our server to show: the network is down,
+// or a tunnel answered for it with a page of its own.
+const UNREACHABLE = "Can’t reach the jam. Check your connection and try again.";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
     ...init,
     headers: init?.body ? { "content-type": "application/json" } : undefined,
+  }).catch(() => {
+    throw new Error(UNREACHABLE); // the browser's own words are "Failed to fetch"
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new ApiError(res.status, body.error ?? res.statusText);
+    throw new ApiError(res.status, body.error ?? UNREACHABLE);
   }
   return res.status === 204 ? (undefined as T) : res.json();
 }
@@ -277,14 +293,19 @@ export const api = {
     request<{ suggestions: string[] }>(`/suggest?${new URLSearchParams({ q })}`).then(
       (page) => page.suggestions,
     ),
-  addSong: (body: { videoId: string } | { url: string }) =>
+  addSong: (body: SongToAdd) =>
     request<{ ok: true; addsRemaining: number }>("/queue", {
       method: HttpMethod.Post,
       body: JSON.stringify(body),
     }),
   removeSong: (videoId: string) =>
     request<void>(`/queue/${encodeURIComponent(videoId)}`, { method: HttpMethod.Delete }),
-  voteSkip: () => request<{ votes: number; skipped: boolean }>("/skip", { method: HttpMethod.Post }),
+  // videoId: the song the vote is about, so one landing late can't count against the next.
+  voteSkip: (videoId: string) =>
+    request<{ votes: number; skipped: boolean }>("/skip", {
+      method: HttpMethod.Post,
+      body: JSON.stringify({ videoId }),
+    }),
   play: () => request<void>("/host/play", { method: HttpMethod.Post }),
   pause: () => request<void>("/host/pause", { method: HttpMethod.Post }),
   seek: (seconds: number) =>

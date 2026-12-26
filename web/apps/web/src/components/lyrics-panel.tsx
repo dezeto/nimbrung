@@ -14,7 +14,13 @@ export function LyricsPanel({ song, onSeek }: { song: NowPlaying; onSeek?: (at: 
   return (
     <section aria-label="Lyrics" className="swap-in flex min-h-60 flex-1 flex-col gap-1 px-4 pb-28">
       <div className="min-h-0 flex-1">
-        <LyricsLines lyrics={lyrics.data} loading={lyrics.isPending} time={time} onSeek={onSeek} />
+        <LyricsLines
+          lyrics={lyrics.data}
+          loading={lyrics.isPending}
+          onRetry={lyrics.isError ? () => lyrics.refetch() : undefined}
+          time={time}
+          onSeek={onSeek}
+        />
       </div>
       {lyrics.data && <p className="text-center text-[11px] t-2">Lyrics from LRCLIB</p>}
     </section>

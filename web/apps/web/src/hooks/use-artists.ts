@@ -22,7 +22,7 @@ export function useArtist(id: string) {
 /** The artists matching what's typed, debounced like the song search beside it. */
 export function useArtistSearch(input: string, enabled: boolean) {
   const query = useDebounced(input.trim(), 300);
-  const { data } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: [QueryKey.ArtistSearch, query],
     queryFn: () => api.artists(query),
     enabled: enabled && query.length >= 2,
@@ -30,7 +30,7 @@ export function useArtistSearch(input: string, enabled: boolean) {
     staleTime: 60_000,
     retry: false, // the songs below are the answer; artists are a shortcut
   });
-  return enabled && query.length >= 2 ? (data ?? []) : [];
+  return { items: enabled && query.length >= 2 ? (data ?? []) : [], loading: isLoading };
 }
 
 /** An artist on a shelf: the name and photo are missing until YouTube answers. */

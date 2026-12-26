@@ -1,4 +1,5 @@
 import { Check, Heart, LoaderCircle, Plus, RotateCw, Volume2 } from "lucide-react";
+import { useState } from "react";
 
 import type { Track } from "@/api/client";
 import { ArtistLink } from "@/components/artist-link";
@@ -11,6 +12,15 @@ export enum SearchRowStatus {
   Failed = "failed",
   Queued = "queued",
   Playing = "playing",
+}
+
+/**
+ * Whether the song went into the queue while this row was on screen, so its
+ * check may land with a little pop. A row that opens already queued just shows it.
+ */
+export function useJustAdded(status: SearchRowStatus) {
+  const [first] = useState(status);
+  return first !== SearchRowStatus.Queued && first !== SearchRowStatus.Playing;
 }
 
 type Props = {
@@ -53,6 +63,7 @@ export function SearchRow({
   mark,
 }: Props) {
   const playing = status === SearchRowStatus.Playing;
+  const justAdded = useJustAdded(status);
   // The heart's 44px box is mostly air: tuck the + slot against it.
   const slot = `size-10 shrink-0 -mr-1.5 ${onSave ? "-ml-3" : ""}`;
   const artist = showArtist ? track.artist : "";
@@ -100,7 +111,7 @@ export function SearchRow({
         </span>
       ) : status === SearchRowStatus.Queued ? (
         <span className={`grid place-items-center t-2 ${slot}`} role="img" aria-label="Queued" title="Queued">
-          <Check className="size-4" strokeWidth={2.6} />
+          <Check className={`size-4 ${justAdded ? "added-in" : ""}`} strokeWidth={2.6} />
         </span>
       ) : (
         <button

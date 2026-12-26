@@ -14,7 +14,7 @@ const SUGGESTED = 3;
  */
 export function EmptyQueue() {
   const { saved } = useSaved();
-  const { add, statusOf } = useRowAdds();
+  const { add, statusOf, errorOf } = useRowAdds();
   const picks = saved
     .filter((t) => ![SearchRowStatus.Playing, SearchRowStatus.Queued].includes(statusOf(t.videoId)))
     .slice(0, SUGGESTED);
@@ -37,7 +37,7 @@ export function EmptyQueue() {
                 key={track.videoId}
                 track={track}
                 status={statusOf(track.videoId)}
-                error={add.error?.message}
+                error={errorOf(track.videoId)}
                 onAdd={() => add.mutate({ videoId: track.videoId })}
                 saved={false}
               />

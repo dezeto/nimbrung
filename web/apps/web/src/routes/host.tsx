@@ -21,7 +21,7 @@ import { EmptyQueue } from "@/components/empty-queue";
 import { GuestList } from "@/components/guest-list";
 import { LiveControls } from "@/components/live-controls";
 import { LiveStage } from "@/components/live-stage";
-import Loader from "@/components/loader";
+import { Connecting, Reconnecting } from "@/components/reconnecting";
 import { QrCode } from "@/components/qr-code";
 import { ReorderableQueue } from "@/components/reorderable-queue";
 import { RulesForm } from "@/components/rules-form";
@@ -82,6 +82,9 @@ function NotHost({ status }: { status: Exclude<HostStatus, HostStatus.Ok> }) {
           ? "The server makes a new host key every time it starts. Open the latest Host link printed in the terminal."
           : "Open the Host link printed in the terminal when you started Nimbrung (it ends in ?key=…)."}
       </p>
+      <Link to="/" className="btn-plain mt-2 h-11 self-start">
+        Back to the jam
+      </Link>
       <MadeWith className="fixed inset-x-0 bottom-[max(1.5rem,env(safe-area-inset-bottom))] px-4" />
     </main>
   );
@@ -125,11 +128,13 @@ function HostDashboard() {
     if (room && !setMuted.isPending) setMuted.mutate(!room.volume.muted);
   }
 
-  function copyInvite() {
-    navigator.clipboard
-      .writeText(invite)
-      .then(() => toast.success("Link copied"))
-      .catch(() => toast.error("Couldn’t copy. Select the link instead"));
+  async function copyInvite() {
+    try {
+      await navigator.clipboard.writeText(invite); // no clipboard at all on a plain-http LAN link
+      toast.success("Link copied");
+    } catch {
+      toast.error("Couldn’t copy. Select the link instead");
+    }
   }
 
   const shortcuts = useShortcuts([
@@ -141,7 +146,7 @@ function HostDashboard() {
     { shortcuts: [Shortcut.Queue], label: "Queue (guest view)", run: () => navigate({ to: "/" }) },
   ]);
 
-  if (!room) return <Loader />;
+  if (!room) return <Connecting />;
 
   const queue = room.queue ?? [];
   const { upNext, autoplay } = splitQueue(queue);
@@ -312,13 +317,14 @@ function HostDashboard() {
       </div>
 
       <div className="mx-auto grid max-w-[1400px] gap-4 px-4 pt-4 empty:hidden">
+        <Reconnecting />
         {!room.player.connected && (
           <p role="status" className="glass-card px-4 py-3 text-sm t-mine">
             Can’t reach YouTube Music: {room.player.error ?? "is the app running?"}
           </p>
         )}
         {waiting.length > 0 && (
-          <section aria-label="Waiting to join" className="glass-card glass-rim grid gap-2 px-4 py-3">
+          <section aria-label="Waiting to join" className="glass-animate-in glass-card glass-rim grid gap-2 px-4 py-3">
             <h2 className="text-[15px] font-semibold">
               Waiting to join · <span className="tabular-nums">{waiting.length}</span>
             </h2>
@@ -362,7 +368,7 @@ function HostDashboard() {
           </div>
           <div className="flex flex-col items-center gap-2.5 rounded-[20px] bg-[rgb(0_0_0/0.22)] px-3 pt-4 pb-3.5">
             <p className="text-xs font-semibold t-2">Scan to join</p>
-            <QrCode value={invite} className="size-[168px] rounded-2xl" />
+            {invite && <QrCode value={invite} className="size-[168px] rounded-2xl" />}
             <p
               translate="no"
               className="-mr-[0.3em] font-mono text-[26px] leading-8 font-semibold tracking-[0.3em]"

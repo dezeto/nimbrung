@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
 
 import { api, SearchKind, type Track } from "@/api/client";
 import { QueryKey } from "@/hooks/query-keys";
@@ -23,17 +24,21 @@ export function useAlbum(id: string | undefined) {
 /**
  * The albums matching what's typed, for the strip over the songs. It asks
  * what the Albums chip asks, so "See all" opens on a list already loaded.
- * Nothing while it fails: the songs below are the answer.
+ * Nothing while it fails: the songs below are the answer. loading is the first
+ * answer still on its way, so the page can keep its place.
  */
 export function useAlbumStrip(input: string, enabled: boolean) {
   const albums = useSearch(input, SearchKind.Albums, enabled);
-  return enabled && !albums.isError ? (albums.data?.albums ?? []) : [];
+  return { items: enabled && !albums.isError ? (albums.data?.albums ?? []) : [], loading: albums.isLoading };
 }
 
 /** The first few videos matching what's typed, like useAlbumStrip for the Videos chip. */
 export function useVideoStrip(input: string, enabled: boolean) {
   const videos = useSearch(input, SearchKind.Videos, enabled);
-  return enabled && !videos.isError ? (videos.data?.tracks ?? []).slice(0, STRIP_VIDEOS) : [];
+  return {
+    items: enabled && !videos.isError ? (videos.data?.tracks ?? []).slice(0, STRIP_VIDEOS) : [],
+    loading: videos.isLoading,
+  };
 }
 
 /**
@@ -53,7 +58,9 @@ export function useLinkedTrack(videoId: string | undefined) {
 /**
  * Songs like the one playing, not in the queue yet: YouTube's song radio for
  * it. Until that answers (or if it has nothing), the player's own autoplay
- * guess stands in, so the shelf is never empty for no reason.
+ * guess stands in, so the shelf is never empty for no reason. What's queued is
+ * left out once, when the radio answers: a song added from the shelf stays and
+ * shows its check, instead of the next one sliding under the thumb.
  */
 export function useLikePlaying(limit: number): Track[] {
   const room = useRoomState();
@@ -65,7 +72,10 @@ export function useLikePlaying(limit: number): Track[] {
     staleTime: ALBUM_STALE, // a song's radio barely changes in a night; the server remembers it too
     retry: false,
   });
-  const taken = new Set([np?.videoId, ...(room?.queue ?? []).map((t) => t.videoId)]);
-  const radio = data?.tracks.length ? data.tracks : (room?.autoplay ?? []);
-  return radio.filter((t) => !taken.has(t.videoId)).slice(0, limit);
+  const open = (tracks: Track[]) => {
+    const taken = new Set([np?.videoId, ...(room?.queue ?? []).map((t) => t.videoId)]);
+    return tracks.filter((t) => !taken.has(t.videoId));
+  };
+  const radio = useMemo(() => open(data?.tracks ?? []), [data]);
+  return (radio.length > 0 ? radio : open(room?.autoplay ?? [])).slice(0, limit);
 }

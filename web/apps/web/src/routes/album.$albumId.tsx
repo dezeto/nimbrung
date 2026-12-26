@@ -31,7 +31,7 @@ function albumLength(tracks: Track[]) {
 function AlbumScreen() {
   const { albumId } = Route.useParams();
   const album = useAlbum(albumId);
-  const { add, statusOf } = useRowAdds();
+  const { add, statusOf, errorOf } = useRowAdds();
   const { isSaved } = useSaved();
   const played = usePlayedTonight();
   const router = useRouter();
@@ -139,7 +139,7 @@ function AlbumScreen() {
                   track={track}
                   trackNo={i + 1}
                   status={status}
-                  error={add.error?.message}
+                  error={errorOf(track.videoId)}
                   onAdd={() => add.mutate({ videoId: track.videoId })}
                   saved={isSaved(track.videoId)}
                   // The header says who it's by; a guest on one song still gets named.

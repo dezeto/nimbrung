@@ -1,13 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
 import { Check, ChevronLeft, Copy } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { api, type Played, Reaction } from "@/api/client";
 import { REACTION_LOOKS } from "@/components/reaction-bar";
 import { QueryKey } from "@/hooks/query-keys";
 import { who } from "@/lib/who";
 import { MadeWith } from "@/components/made-with";
+import Loader from "@/components/loader";
 import { backClass } from "@/components/page-header";
 
 // Public like the Room view: what played is on the TV anyway.
@@ -19,9 +20,24 @@ const PLAYLIST_MAX = 50;
 const total = (p: Played) => Object.values(p.reactions ?? {}).reduce((a, n) => a + (n ?? 0), 0);
 
 function RecapScreen() {
-  const { data } = useQuery({ queryKey: [QueryKey.Recap], queryFn: api.recap, refetchInterval: 30_000 });
+  const { data, error, refetch } = useQuery({ queryKey: [QueryKey.Recap], queryFn: api.recap, refetchInterval: 30_000 });
   const [copied, setCopied] = useState<"yes" | "no">();
-  if (!data) return null;
+  if (!data) {
+    return (
+      <RecapPage>
+        {error ? (
+          <div role="alert" className="grid justify-items-center gap-3 py-8 text-center text-sm t-2">
+            <p className="first-letter:uppercase">{error.message}</p>
+            <button type="button" onClick={() => refetch()} className="btn-plain">
+              Try again
+            </button>
+          </div>
+        ) : (
+          <Loader />
+        )}
+      </RecapPage>
+    );
+  }
 
   const played = data.played ?? [];
   const now = Date.parse(data.now);
@@ -57,11 +73,7 @@ function RecapScreen() {
   }
 
   return (
-    <main className="mx-auto flex min-h-svh w-full max-w-md flex-col gap-4 px-4 pt-3 pb-8">
-      <Link to="/" aria-label="Back to the jam" className={`${backClass} self-start text-[15px]`}>
-        <ChevronLeft className="size-5" aria-hidden />
-        Back
-      </Link>
+    <RecapPage>
       <header>
         <p className="text-[13px] font-bold tracking-[0.12em] t-2 uppercase">
           Tonight · {new Date(now).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })}
@@ -213,6 +225,27 @@ function RecapScreen() {
         </>
       )}
       <MadeWith className="mt-auto pt-8" />
+    </RecapPage>
+  );
+}
+
+/** The page with its way back, there from the start: loading or failing must not strand anyone. */
+function RecapPage({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const canGoBack = useCanGoBack();
+  const navigate = useNavigate();
+  return (
+    <main className="mx-auto flex min-h-svh w-full max-w-md flex-col gap-4 px-4 pt-3 pb-8">
+      <button
+        type="button"
+        // The host comes from /host, guests from the Queue; a link opened cold goes to the jam.
+        onClick={() => (canGoBack ? router.history.back() : navigate({ to: "/" }))}
+        className={`${backClass} self-start text-[15px]`}
+      >
+        <ChevronLeft className="size-5" aria-hidden />
+        Back
+      </button>
+      {children}
     </main>
   );
 }

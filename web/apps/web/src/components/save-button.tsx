@@ -8,9 +8,17 @@ type Props = { title: string; saved: boolean; onToggle: () => void };
 /** The heart: puts a song on this phone's Saved list, or takes it off. */
 export function SaveButton({ title, saved, onToggle }: Props) {
   const navigate = useNavigate();
-  // Bumped on every save (or unsave) so the pop and the floating heart play again.
+  // Bumped on every save (or unsave) so the pop and the floating heart play
+  // again; 0 until a tap, so a heart that opens already saved sits still.
   const [burst, setBurst] = useState(0);
   const [broke, setBroke] = useState(0);
+  // Another song, same button (a key would drop keyboard focus): start still.
+  const [shownFor, setShownFor] = useState(title);
+  if (shownFor !== title) {
+    setShownFor(title);
+    setBurst(0);
+    setBroke(0);
+  }
 
   function onClick() {
     onToggle();
@@ -33,7 +41,7 @@ export function SaveButton({ title, saved, onToggle }: Props) {
       aria-pressed={saved}
       aria-label={`Save ${title}`}
     >
-      <Heart key={burst} className={saved ? "save-pop size-5 fill-current" : "size-5"} />
+      <Heart key={burst} className={`size-5 ${saved ? "fill-current" : ""} ${saved && burst > 0 ? "save-pop" : ""}`} />
       {broke > 0 && (
         <HeartCrack key={`break-${broke}`} aria-hidden className="save-break size-5 fill-current" />
       )}

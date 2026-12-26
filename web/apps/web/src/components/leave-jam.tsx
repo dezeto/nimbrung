@@ -22,7 +22,7 @@ export function LeaveJam({ roomName, code }: Props) {
         aria-label="Leave the jam"
         title="Leave the jam"
         onClick={() => dialog.current?.showModal()}
-        className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-[rgb(var(--nb-fg)/0.08)] t-2 shadow-[inset_0_0_0_1px_rgb(var(--nb-fg)/0.14)] hover:text-[var(--lg-ink)]"
+        className="press inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-[rgb(var(--nb-fg)/0.08)] t-2 shadow-[inset_0_0_0_1px_rgb(var(--nb-fg)/0.14)] hover:text-[var(--lg-ink)]"
       >
         <LogOut className="size-4" aria-hidden />
       </button>

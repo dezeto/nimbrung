@@ -247,6 +247,20 @@ func TestAWaitingGuestOnlyGetsMeUntilLetIn(t *testing.T) {
 	}
 }
 
+func TestAWaitingGuestCanStopWaiting(t *testing.T) {
+	s := newTestServer()
+	_, host := join(s, `{"code":"TEST","name":"Host","hostKey":"secret"}`)
+	call(s, http.MethodPut, "/api/host/rules", `{"maxAddsPerMinute":3,"skipVotesNeeded":3,"askToJoin":true}`, host...)
+	_, waiting := join(s, `{"code":"TEST","name":"Rina"}`)
+
+	if rec := call(s, http.MethodPost, "/api/leave", "", waiting...); rec.Code != http.StatusNoContent {
+		t.Fatalf("leaving while waiting: %d %s, want 204", rec.Code, rec.Body)
+	}
+	if rec := call(s, http.MethodGet, "/api/me", "", waiting...); rec.Code != http.StatusUnauthorized {
+		t.Errorf("/api/me after leaving: %d, want 401", rec.Code)
+	}
+}
+
 func TestJoinWithATakenNameIsAConflict(t *testing.T) {
 	s := newTestServer()
 	call(s, http.MethodPost, "/api/join", `{"code":"TEST","name":"Rina"}`)

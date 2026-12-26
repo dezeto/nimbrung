@@ -434,6 +434,11 @@ func (r *Room) Add(ctx context.Context, guestID, videoID string) error {
 		delete(r.owners, videoID)
 		delete(r.placing, videoID)
 		g.Adds--
+		// Nothing was added, so it costs no add. Unless the guest hung up
+		// mid-add: the song may well have landed.
+		if !g.IsHost && ctx.Err() == nil {
+			r.limiter.undo(guestID)
+		}
 		r.mu.Unlock()
 		return err
 	}
@@ -497,9 +502,12 @@ func (r *Room) Remove(ctx context.Context, guestID, videoID string) error {
 	if err != nil {
 		return err
 	}
+	// Only after the song playing: the queue keeps the played rows, and one of
+	// them may be this same song from earlier tonight.
+	upNext := queue[slices.IndexFunc(queue, func(q ytm.QueueItem) bool { return q.Selected })+1:]
 	idx, title := -1, ""
-	for _, it := range queue {
-		if it.VideoID == videoID && !it.Selected {
+	for _, it := range upNext {
+		if it.VideoID == videoID {
 			idx, title = it.Index, it.Title
 			break
 		}
@@ -519,13 +527,19 @@ func (r *Room) Remove(ctx context.Context, guestID, videoID string) error {
 }
 
 // VoteSkip records a skip vote; when the threshold is reached the song is
-// skipped. The host's vote always skips immediately.
-func (r *Room) VoteSkip(ctx context.Context, guestID string) (votes int, skipped bool, err error) {
+// skipped. The host's vote always skips immediately. videoID is the song the
+// guest saw playing: a vote that lands after it ended must not count against
+// the next one. "" means whatever is playing.
+func (r *Room) VoteSkip(ctx context.Context, guestID, videoID string) (votes int, skipped bool, err error) {
 	r.mu.Lock()
 	g, ok := r.guests[guestID]
 	if !ok {
 		r.mu.Unlock()
 		return 0, false, ErrUnknownUser
+	}
+	if np := r.state.NowPlaying; videoID != "" && np != nil && np.VideoID != videoID {
+		r.mu.Unlock()
+		return 0, false, ErrSongOver
 	}
 	r.skipVotes[guestID] = true
 	votes = len(r.skipVotes)

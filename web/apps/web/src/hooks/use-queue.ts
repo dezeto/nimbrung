@@ -2,13 +2,14 @@ import {
   keepPreviousData,
   useInfiniteQuery,
   useMutation,
+  useMutationState,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
-import { type Album, api, type Playlist, type SearchKind, type Track } from "@/api/client";
+import { type Album, api, type Playlist, type SearchKind, type SongToAdd, type Track } from "@/api/client";
 import { SearchRowStatus } from "@/components/search-row";
 import { QueryKey } from "@/hooks/query-keys";
 import { useRoomState } from "@/hooks/use-room-state";
@@ -100,34 +101,69 @@ export function usePlaylist(id: string | undefined) {
 }
 
 /**
- * Adding songs from a list of rows (search results, a playlist): the add,
- * and each row's status. The add's own variables say which row it was for.
+ * Adding songs from a list of rows (search results, a playlist): the add, and
+ * each row's status and error. Read from every add this browser sent, not just
+ * the last: a second tap must not make the first row forget it's still adding,
+ * or that it failed.
  */
 export function useRowAdds() {
   const room = useRoomState();
   const add = useAddSong();
   const playingId = room?.nowPlaying?.videoId;
   const queued = new Set(room?.queue?.map((q) => q.videoId));
-  const last = add.variables;
+  const adds = useMutationState({
+    filters: { mutationKey: [QueryKey.Add] },
+    select: ({ state }) => ({ ...state, variables: state.variables as SongToAdd | undefined }),
+  });
+  const lastAdd = (videoId: string) =>
+    adds.findLast(({ variables: v }) => !!v && "videoId" in v && v.videoId === videoId);
 
   function statusOf(videoId: string): SearchRowStatus {
     if (videoId === playingId) return SearchRowStatus.Playing;
     if (queued.has(videoId)) return SearchRowStatus.Queued;
-    if (!last || !("videoId" in last) || last.videoId !== videoId) return SearchRowStatus.Add;
-    if (add.isPending) return SearchRowStatus.Adding;
-    return add.isError ? SearchRowStatus.Failed : SearchRowStatus.Add;
+    const status = lastAdd(videoId)?.status;
+    if (status === "pending") return SearchRowStatus.Adding;
+    return status === "error" ? SearchRowStatus.Failed : SearchRowStatus.Add;
   }
-  return { add, statusOf };
+  /** Why the last try at this song failed, to show on its row. */
+  const errorOf = (videoId: string) => lastAdd(videoId)?.error?.message;
+  return { add, statusOf, errorOf };
 }
 
 export function useAddSong() {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: [QueryKey.Add],
     mutationFn: api.addSong,
+    gcTime: 30_000, // how long a row remembers it failed; "too many this minute" goes stale
     meta: { inlineError: true }, // shown on the row or link box that failed
     onSuccess: ({ addsRemaining }) =>
       queryClient.setQueryData(meQuery.queryKey, (me) => me && { ...me, addsRemaining }),
   });
+}
+
+// A link shared to the app before joining waits here for the jam. Storage can
+// throw (private mode); then the guest shares it again.
+const SHARE_KEY = "nimbrung.share";
+
+export function holdShare(link: string) {
+  try {
+    sessionStorage.setItem(SHARE_KEY, link);
+  } catch {}
+}
+
+export function heldShare() {
+  try {
+    return sessionStorage.getItem(SHARE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function dropShare() {
+  try {
+    sessionStorage.removeItem(SHARE_KEY);
+  } catch {}
 }
 
 /** For the PWA share target: queue whatever link was shared, then report. */
@@ -173,7 +209,7 @@ export function useVoteSkip(currentVideoId: string | undefined, votesSoFar: numb
     }
   });
   const mutation = useMutation({
-    mutationFn: (_videoId: string) => api.voteSkip(),
+    mutationFn: api.voteSkip,
     onSuccess: (_, videoId) => {
       setVotedFor(videoId);
       try {

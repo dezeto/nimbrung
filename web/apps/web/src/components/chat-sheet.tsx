@@ -13,17 +13,24 @@ type Props = {
   onSend: (text: string, sent: () => void) => void;
 };
 
+// The last comment the guest has seen. Out here so it outlives the Queue: going
+// to add a song and back must not mark everything read.
+let lastSeen: string | undefined;
+
 /**
  * Chat as a round button in the Queue's dock that opens a bottom sheet, so
  * the page itself stays about the music. The badge counts comments that
- * arrived since the guest last closed the sheet (or opened the page).
+ * arrived since the guest last closed the sheet (or first opened the page).
  */
 export function ChatSheet({ feed, meId, sending, error, onSend }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const comments = feed.filter((e) => e.kind === FeedKind.Comment).length;
-  const [seen, setSeen] = useState(comments);
+  const comments = feed.filter((e) => e.kind === FeedKind.Comment);
+  const latest = comments.at(-1)?.id ?? "";
+  const [seen, setSeen] = useState(() => (lastSeen ??= latest));
   const [open, setOpen] = useState(false);
-  const unread = open ? 0 : Math.max(0, comments - seen);
+  // By ID, not by count: the feed keeps only its last 20 entries. A seen one that
+  // has dropped off is not found (-1), so everything still here counts.
+  const unread = open ? 0 : comments.length - 1 - comments.findIndex((c) => c.id === seen);
   const close = () => dialog.current?.close();
 
   return (
@@ -54,7 +61,8 @@ export function ChatSheet({ feed, meId, sending, error, onSend }: Props) {
         className="sheet chat-sheet glass-modal"
         onClose={() => {
           setOpen(false);
-          setSeen(comments);
+          lastSeen = latest;
+          setSeen(latest);
         }}
         // A tap on the dimmed page around the sheet closes it.
         onClick={(e) => e.target === e.currentTarget && close()}

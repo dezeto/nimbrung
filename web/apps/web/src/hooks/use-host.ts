@@ -1,7 +1,7 @@
 import { type QueryClient, useMutation } from "@tanstack/react-query";
 
-import { ApiError, api } from "@/api/client";
-import { meQuery, roomInfoQuery } from "@/hooks/use-session";
+import { ApiError, HttpStatus, api } from "@/api/client";
+import { currentMe, meQuery, roomInfoQuery } from "@/hooks/use-session";
 
 // The host key arrives once in the Host link (?key=…). We keep it so the host
 // can reopen /host without the link. Storage can throw (private mode), and
@@ -36,7 +36,7 @@ export enum HostStatus {
 
 /** Makes this browser the host with the remembered key, or says why it can't. */
 export async function becomeHost(queryClient: QueryClient): Promise<HostStatus> {
-  const me = await queryClient.ensureQueryData(meQuery).catch(() => null);
+  const me = await currentMe(queryClient).catch(() => null);
   if (me?.guest.isHost) return HostStatus.Ok;
 
   const key = storedHostKey();
@@ -56,7 +56,7 @@ export async function becomeHost(queryClient: QueryClient): Promise<HostStatus> 
   }
   await Promise.all([
     queryClient.fetchQuery(meQuery),
-    queryClient.invalidateQueries({ queryKey: roomInfoQuery.queryKey }),
+    queryClient.fetchQuery(roomInfoQuery), // not just invalidated: the page's QR needs the code now
   ]);
   return HostStatus.Ok;
 }
@@ -102,14 +102,19 @@ export function useKickGuest() {
 /** Who and what a reset clears: everyone but this device, and Up next. */
 export type Reset = { guestIds: string[]; videoIds: string[] };
 
+// Someone who just left, or a song that just started, is already gone: that's what a reset wants.
+const unlessGone = (err: unknown) => {
+  if (!(err instanceof ApiError && err.status === HttpStatus.NotFound)) throw err;
+};
+
 /** Starts the jam over: only this device stays, Up next empties. */
 export function useResetJam() {
   return useMutation({
     mutationFn: async ({ guestIds, videoIds }: Reset) => {
-      await Promise.all(guestIds.map(api.kickGuest));
+      await Promise.all(guestIds.map((id) => api.kickGuest(id).catch(unlessGone)));
       // One at a time: the server finds each song's index fresh, and the
       // queue shifts after every removal.
-      for (const id of videoIds) await api.removeSong(id);
+      for (const id of videoIds) await api.removeSong(id).catch(unlessGone);
     },
     meta: { inlineError: true }, // shown under the button
   });

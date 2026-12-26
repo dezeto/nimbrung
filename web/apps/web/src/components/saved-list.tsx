@@ -7,7 +7,7 @@ import { useSaved } from "@/hooks/use-saved";
 /** The Saved tab under now playing: this phone's hearts, each a tap from the queue. */
 export function SavedList() {
   const { saved, toggle } = useSaved();
-  const { add, statusOf } = useRowAdds();
+  const { add, statusOf, errorOf } = useRowAdds();
 
   if (saved.length === 0) {
     return (
@@ -25,7 +25,7 @@ export function SavedList() {
           key={track.videoId}
           track={track}
           status={statusOf(track.videoId)}
-          error={add.error?.message}
+          error={errorOf(track.videoId)}
           onAdd={() => add.mutate({ videoId: track.videoId })}
           saved
           onSave={() => toggle(track)}

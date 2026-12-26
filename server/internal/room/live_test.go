@@ -167,7 +167,7 @@ func TestSongActivityGoesInTheFeedOnlyWhenItHappened(t *testing.T) {
 			[]FeedEntry{{Kind: FeedMoved, Name: "Rina", Title: "Song B", Position: 1}}},
 		{"a move past the end is the last slot", func(s scene) { _ = s.r.Move(ctx, s.rina, "a", 9) },
 			[]FeedEntry{{Kind: FeedMoved, Name: "Rina", Title: "Song A", Position: 2}}},
-		{"the host's skip is the host's", func(s scene) { _, _, _ = s.r.VoteSkip(ctx, s.host) },
+		{"the host's skip is the host's", func(s scene) { _, _, _ = s.r.VoteSkip(ctx, s.host, "") },
 			[]FeedEntry{{Kind: FeedSkipped, Name: "Host", Title: "Now"}}},
 		{"a skip by votes counts the votes", func(s scene) { s.vote(ctx, s.rina); s.vote(ctx, s.dimas) },
 			[]FeedEntry{{Kind: FeedSkipped, Title: "Now", Votes: 2}}},
@@ -190,7 +190,7 @@ func TestSongActivityGoesInTheFeedOnlyWhenItHappened(t *testing.T) {
 	}
 }
 
-func (s scene) vote(ctx context.Context, guestID string) { _, _, _ = s.r.VoteSkip(ctx, guestID) }
+func (s scene) vote(ctx context.Context, guestID string) { _, _, _ = s.r.VoteSkip(ctx, guestID, "") }
 
 func TestAKickGoesInTheFeedUnderTheRemovedGuestsName(t *testing.T) {
 	r := newTestRoom(newFake())

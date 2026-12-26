@@ -22,6 +22,7 @@ type fakePlayer struct {
 	guess   []ytm.Track // what Autoplay answers
 	volume  ytm.Volume
 	volErr  error // what Volume fails with, if set
+	addErr  error // what AddToQueue fails with, if set
 	artists map[string]ytm.ArtistPage
 	albums  map[string]ytm.AlbumPage
 }
@@ -90,6 +91,9 @@ func (f *fakePlayer) Suggest(_ context.Context, input string) []string {
 	return []string{input + " live"}
 }
 func (f *fakePlayer) AddToQueue(_ context.Context, id string, pos ytm.InsertPosition) error {
+	if f.addErr != nil {
+		return f.addErr
+	}
 	t := ytm.Track{VideoID: id, Title: "t-" + id}
 	if pos == ytm.InsertAfterCurrentVideo && f.current >= 0 {
 		f.queue = slices.Insert(f.queue, f.current+1, t)
@@ -364,14 +368,14 @@ func TestKickDropsTheGuestsSkipVote(t *testing.T) {
 	host, a, b := mustJoin(t, r, "Host", true), mustJoin(t, r, "A", false), mustJoin(t, r, "B", false)
 	_ = r.Refresh(ctx)
 
-	_, _, _ = r.VoteSkip(ctx, a.ID)
+	_, _, _ = r.VoteSkip(ctx, a.ID, "")
 	if err := r.Kick(host.ID, a.ID); err != nil {
 		t.Fatal(err)
 	}
 	if votes := r.State().SkipVotes; votes != 0 {
 		t.Errorf("skip votes right after the kick = %d, want 0", votes)
 	}
-	if votes, skipped, _ := r.VoteSkip(ctx, b.ID); votes != 1 || skipped {
+	if votes, skipped, _ := r.VoteSkip(ctx, b.ID, ""); votes != 1 || skipped {
 		t.Errorf("B's vote: %d votes, skipped %v; want 1 vote and no skip", votes, skipped)
 	}
 }
@@ -458,6 +462,64 @@ func TestRateLimitAppliesToGuestsNotHost(t *testing.T) {
 		if err := r.Add(ctx, host.ID, id); err != nil {
 			t.Errorf("host add %s: %v", id, err)
 		}
+	}
+}
+
+func TestAnAddThatFailsCostsNoAdd(t *testing.T) {
+	ctx := context.Background()
+	p := newFake()
+	r := newTestRoom(p)
+	g := mustJoin(t, r, "Dimas", false)
+	left := r.AddsRemaining(g.ID)
+
+	p.addErr = errors.New("player down")
+	if err := r.Add(ctx, g.ID, "a"); err == nil {
+		t.Fatal("want the player's error")
+	}
+	if got := r.AddsRemaining(g.ID); got != left {
+		t.Errorf("adds left after a failed add = %d, want %d", got, left)
+	}
+
+	// Hanging up mid-add is no way around the limit: the song may have landed.
+	gone, hangUp := context.WithCancel(ctx)
+	hangUp()
+	_ = r.Add(gone, g.ID, "b")
+	if got := r.AddsRemaining(g.ID); got != left-1 {
+		t.Errorf("adds left after hanging up = %d, want %d", got, left-1)
+	}
+}
+
+func TestRemoveTakesTheQueuedCopyNotThePlayedOne(t *testing.T) {
+	ctx := context.Background()
+	p := newFake(ytm.Track{VideoID: "a", Title: "played"}, ytm.Track{VideoID: "playing"})
+	p.current = 1
+	r := newTestRoom(p)
+	rina := mustJoin(t, r, "Rina", false)
+	if err := r.Add(ctx, rina.ID, "a"); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Remove(ctx, rina.ID, "a"); err != nil {
+		t.Fatal(err)
+	}
+	if len(p.queue) != 2 || p.queue[0].Title != "played" || p.queue[1].VideoID != "playing" {
+		t.Errorf("queue after remove = %+v, want the played copy and the playing song", p.queue)
+	}
+}
+
+func TestASkipVoteForASongThatEndedDoesNotCount(t *testing.T) {
+	ctx := context.Background()
+	r := newTestRoom(newFake(ytm.Track{VideoID: "one"}, ytm.Track{VideoID: "two"}))
+	host := mustJoin(t, r, "Host", true)
+	_ = r.Refresh(ctx)
+
+	if _, _, err := r.VoteSkip(ctx, host.ID, "earlier"); !errors.Is(err, ErrSongOver) {
+		t.Errorf("err = %v, want ErrSongOver", err)
+	}
+	if np := r.State().NowPlaying; np.VideoID != "one" {
+		t.Errorf("playing %s, want one still playing", np.VideoID)
+	}
+	if _, skipped, err := r.VoteSkip(ctx, host.ID, "one"); err != nil || !skipped {
+		t.Errorf("skipping what plays: skipped=%v err=%v", skipped, err)
 	}
 }
 
@@ -620,13 +682,13 @@ func TestVoteSkipThresholdAndReset(t *testing.T) {
 	b := mustJoin(t, r, "B", false)
 	_ = r.Refresh(ctx)
 
-	if _, skipped, _ := r.VoteSkip(ctx, a.ID); skipped {
+	if _, skipped, _ := r.VoteSkip(ctx, a.ID, ""); skipped {
 		t.Fatal("one vote should not skip")
 	}
-	if _, skipped, _ := r.VoteSkip(ctx, a.ID); skipped {
+	if _, skipped, _ := r.VoteSkip(ctx, a.ID, ""); skipped {
 		t.Fatal("same guest voting twice should not count twice")
 	}
-	votes, skipped, err := r.VoteSkip(ctx, b.ID)
+	votes, skipped, err := r.VoteSkip(ctx, b.ID, "")
 	if err != nil || !skipped || votes != 2 {
 		t.Fatalf("votes=%d skipped=%v err=%v", votes, skipped, err)
 	}

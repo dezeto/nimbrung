@@ -331,7 +331,7 @@ test.describe("recap", () => {
     await expect(page.getByRole("region", { name: "Most loved song" })).toContainText(NOW_TITLE);
     await expect(page.getByRole("region", { name: "Most loved song" })).toContainText("🔥");
     await expect(page.getByRole("region", { name: "What played" })).toContainText(NOW_TITLE);
-    await expect(page.getByRole("link", { name: "Open in YouTube Music" })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: "YouTube Music" })).toHaveAttribute(
       "href",
       /^\/api\/recap\/playlist\?ids=/,
     );
