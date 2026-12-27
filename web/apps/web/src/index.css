@@ -34,11 +34,6 @@ html {
   text-underline-offset: 4px;
 }
 
-/* Inter comes from Google Fonts (index.html), whose family name is "Inter". */
-@theme inline {
-  --font-sans: "Inter", sans-serif;
-}
-
 /* Live moments over the screen and the now-playing card
    (components/live-stage.tsx). Each animation ends invisible and lasts as
    long as the timer that removes it (hooks/use-live.ts). Distances are in
