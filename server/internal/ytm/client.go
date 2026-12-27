@@ -11,6 +11,7 @@ import (
 	"math"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"sync"
 	"time"
@@ -58,6 +59,7 @@ type Client struct {
 	addWait time.Duration // how long AddToQueue watches for the song to land
 	// searching is held while a search is with the plugin; see Search.
 	searching sync.Mutex
+	queue     queueCache
 	autoplay  autoplayGuess         // see autoplay.go
 	artists   pageCache[ArtistPage] // see artist.go
 	albums    pageCache[AlbumPage]
@@ -137,13 +139,39 @@ func (c *Client) Queue(ctx context.Context) ([]QueueItem, error) {
 	if err != nil {
 		return nil, err
 	}
-	items, continuation, err := parseQueue(raw)
+	items, continuation, err := c.queue.parse(raw)
 	seed := autoplaySeed{token: continuation}
 	if len(items) > 0 {
 		seed.last = items[len(items)-1].VideoID // autoplay picks up where the queue ends
 	}
 	c.autoplay.latest.Store(seed)
 	return items, err
+}
+
+// queueCache remembers the last queue the plugin sent and what it parsed to.
+// The room asks every second and the queue changes a few times a song, so
+// most answers are byte for byte the last one: parsing ~1 MB of InnerTube
+// again each time was nearly all the CPU and garbage an idle jam made.
+type queueCache struct {
+	mu           sync.Mutex
+	raw          []byte
+	items        []QueueItem
+	continuation string
+}
+
+// parse is parseQueue, skipped when raw is what it parsed last time. Callers
+// get their own slice, so one can't change what the next one sees.
+func (q *queueCache) parse(raw []byte) ([]QueueItem, string, error) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if q.raw == nil || !bytes.Equal(raw, q.raw) {
+		items, continuation, err := parseQueue(raw)
+		if err != nil {
+			return nil, "", err
+		}
+		q.raw, q.items, q.continuation = raw, items, continuation
+	}
+	return slices.Clone(q.items), q.continuation, nil
 }
 
 // InnerTube's search filter tokens, as ytmusicapi's get_search_params builds

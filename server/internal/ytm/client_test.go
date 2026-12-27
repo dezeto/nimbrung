@@ -407,3 +407,22 @@ func TestFindTrackAsksYouTubesNextForTheVideo(t *testing.T) {
 		t.Errorf("asked %s for %q and got %+v, %v", path, videoID, got, err)
 	}
 }
+
+func TestQueueParsesAnUnchangedAnswerOnce(t *testing.T) {
+	body := `{"items":[{"playlistPanelVideoRenderer":{"videoId":"a"}}]}`
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, body) }))
+	defer srv.Close()
+	c := New(srv.URL)
+	first, err := c.Queue(context.Background())
+	if err != nil || len(first) != 1 {
+		t.Fatalf("got %+v, %v", first, err)
+	}
+	first[0].VideoID = "scribbled" // a caller's copy is its own
+	if again, _ := c.Queue(context.Background()); len(again) != 1 || again[0].VideoID != "a" {
+		t.Errorf("same answer again: got %+v, want the song a", again)
+	}
+	body = `{"items":[{"playlistPanelVideoRenderer":{"videoId":"a"}},{"playlistPanelVideoRenderer":{"videoId":"b"}}]}`
+	if changed, _ := c.Queue(context.Background()); len(changed) != 2 || changed[1].VideoID != "b" {
+		t.Errorf("after a song was added: got %+v, want a and b", changed)
+	}
+}
