@@ -1,5 +1,5 @@
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Link, createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Library, Check, Plus, SkipForward, SlidersHorizontal, Sparkles } from "lucide-react";
 
@@ -9,11 +9,11 @@ import { ChatSheet } from "@/components/chat-sheet";
 import { LeaveJam } from "@/components/leave-jam";
 import { LiveControls } from "@/components/live-controls";
 import { LiveStage } from "@/components/live-stage";
-import Loader from "@/components/loader";
 import { LyricsPanel } from "@/components/lyrics-panel";
 import { StickyMiniPlayer } from "@/components/mini-player";
 import { MadeWithTile } from "@/components/made-with";
 import { NowPlayingCard } from "@/components/now-playing";
+import { Connecting, Reconnecting } from "@/components/reconnecting";
 import { ReorderableQueue } from "@/components/reorderable-queue";
 import { ShortcutHelp } from "@/components/shortcut-help";
 import { SavedList } from "@/components/saved-list";
@@ -22,7 +22,7 @@ import { NUDGE_LOOKS, VolumeNudges, myNudge } from "@/components/volume-nudges";
 import { WhosHere } from "@/components/whos-here";
 import { useComment, useLiveMoments, useNudge, useReact } from "@/hooks/use-live";
 import { useSeek } from "@/hooks/use-host";
-import { useMoveSong, useRemoveSong, useVoteSkip } from "@/hooks/use-queue";
+import { heldShare, useMoveSong, useRemoveSong, useVoteSkip } from "@/hooks/use-queue";
 import { useRoomState, useSongTime } from "@/hooks/use-room-state";
 import { useSaved } from "@/hooks/use-saved";
 import { meQuery, requireGuest, roomInfoQuery, useStillInTheJam } from "@/hooks/use-session";
@@ -34,7 +34,12 @@ export const Route = createFileRoute("/")({
   validateSearch: (s: Record<string, unknown>): { list?: "saved" } => ({
     list: s.list === "saved" ? "saved" : undefined,
   }),
-  beforeLoad: ({ context }) => requireGuest(context.queryClient),
+  beforeLoad: async ({ context }) => {
+    await requireGuest(context.queryClient);
+    // Someone shared a link to the app before joining: now it can go in.
+    const url = heldShare();
+    if (url) throw redirect({ to: "/add", search: { url, text: undefined }, replace: true });
+  },
   component: QueueScreen,
 });
 
@@ -56,6 +61,7 @@ function QueueScreen() {
   // Only for "plays in about 12 min" on the rows, so a slow clock will do.
   const songTime = useSongTime(np, 15_000);
   const [lyricsOn, setLyricsOn] = useState(false);
+  const showLyrics = lyricsOn && !savedTab && !!np; // a toast's "View" opens Saved over them
   const seek = useSeek();
 
   function voteSkip() {
@@ -88,7 +94,7 @@ function QueueScreen() {
     return () => io.disconnect();
   }, [loaded]);
 
-  if (!room) return <Loader />;
+  if (!room) return <Connecting />;
 
   const queue = room.queue ?? [];
   const { upNext, autoplay } = splitQueue(queue);
@@ -122,7 +128,7 @@ function QueueScreen() {
   );
 
   return (
-    <div className={`mx-auto flex w-full max-w-md flex-col ${lyricsOn && np ? "h-svh" : "min-h-svh"}`}>
+    <div className={`mx-auto flex w-full max-w-md flex-col ${showLyrics ? "h-svh" : "min-h-svh"}`}>
       {/* One slim line, so the song gets the room: name and who's here on the left, recap and leave on the right. */}
       <header className="flex h-12 items-center justify-between gap-3 px-4 pt-1">
         <div className="flex min-w-0 items-center gap-2">
@@ -135,7 +141,7 @@ function QueueScreen() {
             to="/recap"
             aria-label="Tonight’s recap"
             title="Tonight’s recap"
-            className="-m-2 grid size-11 place-items-center hover:text-[var(--lg-ink)]"
+            className="press -m-2 grid size-11 place-items-center hover:text-[var(--lg-ink)]"
           >
             <Sparkles className="size-4" aria-hidden />
           </Link>
@@ -144,7 +150,7 @@ function QueueScreen() {
               to="/host"
               aria-label="Host controls"
               title="Host controls"
-              className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-[rgb(var(--nb-fg)/0.08)] t-2 shadow-[inset_0_0_0_1px_rgb(var(--nb-fg)/0.14)] hover:text-[var(--lg-ink)]"
+              className="press inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-[rgb(var(--nb-fg)/0.08)] t-2 shadow-[inset_0_0_0_1px_rgb(var(--nb-fg)/0.14)] hover:text-[var(--lg-ink)]"
             >
               <SlidersHorizontal className="size-4" aria-hidden />
             </Link>
@@ -154,6 +160,7 @@ function QueueScreen() {
         </div>
       </header>
 
+      <Reconnecting className="mx-4 mb-4" />
       {!room.player.connected && (
         <p
           role="status"
@@ -170,10 +177,10 @@ function QueueScreen() {
               song={np}
               saved={!!np && isSaved(np.videoId)}
               onSave={toggle}
-              lyricsShown={lyricsOn}
+              lyricsShown={showLyrics}
               onLyrics={() => {
-                if (!lyricsOn && savedTab) showSaved(false);
-                setLyricsOn(!lyricsOn);
+                if (savedTab) showSaved(false);
+                setLyricsOn(!showLyrics);
               }}
             />
           </LiveStage>
@@ -218,10 +225,10 @@ function QueueScreen() {
         />
       </section>
 
-      {lyricsOn && np ? (
+      {showLyrics ? (
         <LyricsPanel song={np} onSeek={me.guest.isHost ? (at) => seek.mutate(at) : undefined} />
       ) : (
-        <section aria-labelledby="up-next" className="swap-in flex flex-1 flex-col px-4 pt-5 pb-32">
+        <section key={savedTab ? "saved" : "up-next"} aria-labelledby="up-next" className="swap-in flex flex-1 flex-col px-4 pt-5 pb-32">
           <div className="flex items-center justify-between gap-3 pb-1">
             <h2 id="up-next" className="text-[17px] leading-[22px] font-semibold tracking-[-0.01em]">
               {savedTab ? "Saved" : "Up next"}

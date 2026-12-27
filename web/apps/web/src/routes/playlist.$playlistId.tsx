@@ -1,8 +1,8 @@
-import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
 import { Skeleton } from "@web/ui/components/skeleton";
 import { ChevronLeft } from "lucide-react";
 
-import { SearchKind } from "@/api/client";
+import { ApiError, HttpStatus, SearchKind } from "@/api/client";
 import { MiniPlayer } from "@/components/mini-player";
 import { LinkYouTube } from "@/components/my-playlists";
 import { PageHeader, backClass } from "@/components/page-header";
@@ -16,7 +16,7 @@ import { Shortcut, ariaShortcut, useShortcuts } from "@/hooks/use-shortcuts";
 import { MadeWith } from "@/components/made-with";
 
 export const Route = createFileRoute("/playlist/$playlistId")({
-  // q is the search this was opened from, so Back lands on the same results.
+  // q is the search this was opened from, for Back when the page was opened cold.
   // mine: one of the guest's own lists, read from Google with their link
   // instead of from our server, which can't open a private one.
   validateSearch: (s: Record<string, unknown>): { q?: string; mine?: true } => ({
@@ -36,24 +36,35 @@ function PlaylistScreen() {
   const youtube = useYouTubeLink();
   // Their list, but no link: a reload forgot it, or Google ended it after its hour.
   const unlinked = mine && !youtube.linked;
-  const { add, statusOf } = useRowAdds();
+  const { add, statusOf, errorOf } = useRowAdds();
   const { isSaved } = useSaved();
   const played = usePlayedTonight();
   const navigate = useNavigate();
   useStillInTheJam();
-  // Their own lists hang on the Search page itself, not in its results.
-  const back = { to: "/search", search: mine ? {} : { q, type: SearchKind.Playlists } } as const;
+  const router = useRouter();
+  const canGoBack = useCanGoBack();
+  // Back is wherever this was opened from, scrolled where it was. Opened cold,
+  // it's the search it came from; their own lists hang on the Search page itself.
+  const back = () =>
+    canGoBack
+      ? router.history.back()
+      : navigate({ to: "/search", search: mine || !q ? {} : { q, type: SearchKind.Playlists } });
   const shortcuts = useShortcuts([
-    { shortcuts: [Shortcut.Back], label: "Back to the search", run: () => navigate(back) },
+    { shortcuts: [Shortcut.Back], label: "Back", run: back },
   ]);
 
   return (
     <div className="mx-auto flex min-h-svh w-full max-w-md flex-col">
       <PageHeader
         back={
-          <Link {...back} aria-keyshortcuts={ariaShortcut(Shortcut.Back)} className={backClass}>
-            <ChevronLeft className="size-5" /> {mine ? "Search" : "Playlists"}
-          </Link>
+          <button
+            type="button"
+            onClick={back}
+            aria-keyshortcuts={ariaShortcut(Shortcut.Back)}
+            className={backClass}
+          >
+            <ChevronLeft className="size-5" /> Back
+          </button>
         }
       >
         {unlinked ? (
@@ -63,7 +74,7 @@ function PlaylistScreen() {
             {playlist.data.title}
           </h1>
         ) : (
-          <Skeleton className="h-7 w-2/3 rounded-full" />
+          playlist.isPending && <Skeleton className="h-7 w-2/3 rounded-full" />
         )}
       </PageHeader>
 
@@ -90,6 +101,10 @@ function PlaylistScreen() {
               </li>
             ))}
           </ul>
+        ) : playlist.error instanceof ApiError && playlist.error.status === HttpStatus.NotFound ? (
+          <p role="alert" className="py-8 text-center text-sm t-2">
+            YouTube has no playlist here. Go back and search for the song by name.
+          </p>
         ) : playlist.isError ? (
           <div role="alert" className="grid justify-items-center gap-3 py-8 text-center text-sm t-2">
             <p className="first-letter:uppercase">{playlist.error.message}</p>
@@ -110,7 +125,7 @@ function PlaylistScreen() {
                   key={track.videoId}
                   track={track}
                   status={status}
-                  error={add.error?.message}
+                  error={errorOf(track.videoId)}
                   onAdd={() => add.mutate({ videoId: track.videoId })}
                   saved={isSaved(track.videoId)}
                   note={status === SearchRowStatus.Add && played.has(track.videoId) ? "played tonight" : undefined}

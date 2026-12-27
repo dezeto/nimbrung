@@ -17,6 +17,7 @@ var (
 	ErrNotFound    = errors.New("not found")
 	ErrNotOwner    = errors.New("you can only remove songs you added")
 	ErrDuplicate   = errors.New("that song is already in the queue")
+	ErrSongOver    = errors.New("that song just ended")
 	ErrRateLimited = errors.New("slow down — too many adds in the last minute")
 	ErrUnknownUser = errors.New("unknown guest")
 	ErrNotHost     = errors.New("host only")

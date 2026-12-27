@@ -2,6 +2,7 @@ import { Infinity as InfinityIcon, MessageSquareQuote, Pause } from "lucide-reac
 
 import type { NowPlaying } from "@/api/client";
 import { ArtistLink } from "@/components/artist-link";
+import { CrossfadeArt } from "@/components/crossfade-art";
 import { SaveButton } from "@/components/save-button";
 import { useSongTime } from "@/hooks/use-room-state";
 import { formatDuration } from "@/lib/time";
@@ -36,10 +37,8 @@ export function NowPlayingCard({ song, saved = false, onSave, lyricsShown = fals
   return (
     <section aria-label="Now playing" className="flex flex-col gap-4 pt-5">
       <div className="relative mx-auto aspect-square w-[min(78vw,320px,32svh)]">
-        <div className="size-full overflow-hidden rounded-[22px] bg-muted shadow-[0_28px_60px_-20px_rgb(0_0_0/0.75)]">
-          {song.thumb && (
-            <img src={song.thumb} alt="" fetchPriority="high" className="size-full object-cover" />
-          )}
+        <div className="np-art relative size-full overflow-hidden rounded-[22px] bg-muted shadow-[0_28px_60px_-20px_rgb(0_0_0/0.75)]">
+          <CrossfadeArt src={song.thumb} fetchPriority="high" />
           {song.isPaused && (
             <span className="absolute inset-0 flex items-center justify-center rounded-[22px] bg-black/50 text-white">
               <Pause className="size-10" />
@@ -62,7 +61,8 @@ export function NowPlayingCard({ song, saved = false, onSave, lyricsShown = fals
 
       <div className="flex items-center gap-2">
         <div className="flex min-w-0 flex-1 flex-col">
-          <h2 className="line-clamp-2 text-[24px] leading-[30px] font-bold tracking-[-0.02em]">
+          {/* Keyed so a new title eases in. Not the artist: that link may hold focus. */}
+          <h2 key={song.videoId} className="swap-in line-clamp-2 text-[24px] leading-[30px] font-bold tracking-[-0.02em]">
             {song.title}
           </h2>
           {/* The artist opens their page; one the queue can't name by ID opens a search for them. */}

@@ -1,6 +1,6 @@
 import { cn } from "@web/ui/lib/utils";
 import { ChevronDown, ChevronUp } from "lucide-react";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 import type { QueueItem, SongMove } from "@/api/client";
 import { QueueRow } from "@/components/queue-row";
@@ -31,11 +31,20 @@ export function ReorderableQueue({
   onMove,
   nowLeft = 0,
 }: Props) {
-  const [dragFrom, setDragFrom] = useState<number>();
+  const [dragKey, setDragKey] = useState<string>();
   const [dragOver, setDragOver] = useState<number>();
   // Show an in-flight move as done, so the row doesn't jump back until the
   // server's snapshot catches up.
   const rows = pendingMove ? withMove(queue, pendingMove) : queue;
+
+  // Keyed by song, not queue index, so a moving row keeps its DOM node and
+  // focus; the count keeps a song the player queued twice unique.
+  const keys = rows.map((r, i) => `${r.videoId}-${rows.slice(0, i).filter((q) => q.videoId === r.videoId).length}`);
+  const list = useSlidingRows(keys);
+  // Found again on every render: the queue shifts mid-drag, and a remembered
+  // number would drop a different song. Gone from the list means no drag.
+  const found = dragKey === undefined ? -1 : keys.indexOf(dragKey);
+  const dragFrom = found < 0 ? undefined : found;
 
   // When each row starts: what's left of now playing plus every row above it.
   const startsIn = rows.map((_, i) =>
@@ -48,19 +57,21 @@ export function ReorderableQueue({
   }
 
   function endDrag() {
-    setDragFrom(undefined);
+    setDragKey(undefined);
     setDragOver(undefined);
   }
 
   return (
-    <ul className={cn("list has-handle", dragFrom !== undefined && "select-none")}>
+    <ul
+      ref={list}
+      className={cn("list has-handle", dragFrom !== undefined && "select-none")}
+      // Off the list, letting go does nothing, so the drop line goes too.
+      onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setDragOver(undefined)}
+    >
       {rows.map((item, i) => {
-        // Keyed by song, not queue index, so a moving row keeps its DOM node
-        // and focus; the count keeps a song the player queued twice unique.
-        const copies = rows.slice(0, i).filter((r) => r.videoId === item.videoId).length;
         return (
           <QueueRow
-            key={`${item.videoId}-${copies}`}
+            key={keys[i]}
             item={item}
             mine={item.addedById === meId}
             position={i + 1}
@@ -72,7 +83,7 @@ export function ReorderableQueue({
             onDragStart={(e) => {
               e.dataTransfer.effectAllowed = "move";
               e.dataTransfer.setData("text/plain", item.videoId); // Firefox won't drag without data
-              setDragFrom(i);
+              setDragKey(keys[i]);
               // The drag picture is the art alone, centred under the pointer: the
               // whole row would cover the rows it's being dragged over.
               const art = e.currentTarget.querySelector(".thumb");
@@ -119,6 +130,40 @@ export function ReorderableQueue({
   );
 }
 
+const SLIDE = { duration: 240, easing: "cubic-bezier(0.23, 1, 0.32, 1)" }; // as .swap-in
+
+/**
+ * Slides each row from where it was to where it is when the order changes, so
+ * it's clear which song went where, whoever moved it; a new row fades in. When
+ * a row leaves, the rest just close up: what's under the list jumps then too,
+ * and sliding rows would cross it.
+ */
+function useSlidingRows(keys: string[]) {
+  const list = useRef<HTMLUListElement>(null);
+  const last = useRef<Map<string, number>>(undefined);
+  useLayoutEffect(() => {
+    if (!list.current) return;
+    const rows = [...list.current.children] as HTMLElement[];
+    const before = last.current;
+    const now = new Map(rows.map((row, i) => [keys[i], row.offsetTop - rows[0].offsetTop]));
+    last.current = now;
+    if (!before || [...before.keys()].some((key) => !now.has(key))) return;
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    rows.forEach((row, i) => {
+      const from = before.get(keys[i]);
+      if (from === undefined) {
+        row.animate({ opacity: [0, 1] }, SLIDE);
+        return;
+      }
+      const moved = from - now.get(keys[i])!;
+      if (moved === 0 || calm) return;
+      // Plus how far a slide still running has left, so a quick second tap doesn't jump.
+      const left = new DOMMatrix(getComputedStyle(row).transform).m42;
+      row.animate({ transform: [`translateY(${moved + left}px)`, "none"] }, SLIDE);
+    });
+  }, [keys.join()]);
+  return list;
+}
 
 function withMove(queue: QueueItem[], { videoId, position }: SongMove) {
   const song = queue.find((q) => q.videoId === videoId);

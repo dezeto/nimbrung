@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
-import { addSharedLink } from "@/hooks/use-queue";
+import { addSharedLink, dropShare, holdShare } from "@/hooks/use-queue";
 import { requireGuest } from "@/hooks/use-session";
 import { albumIdFromUrl, playlistIdFromUrl } from "@/lib/links";
 
@@ -12,11 +12,12 @@ const str = (v: unknown) => (typeof v === "string" ? v : undefined);
 export const Route = createFileRoute("/add")({
   validateSearch: (s: Record<string, unknown>) => ({ url: str(s.url), text: str(s.text) }),
   beforeLoad: async ({ context, search }) => {
-    // ponytail: a share from someone who hasn't joined yet is dropped at the
-    // join screen; carry it through a ?next= param if that turns out common.
-    await requireGuest(context.queryClient);
     // Android puts the link in `text` ("Check out … https://…"), not `url`.
     const link = search.url || search.text?.match(/https?:\/\/\S+/)?.[0];
+    // Not joined yet? The link waits; the Queue sends it back here after.
+    if (link) holdShare(link);
+    await requireGuest(context.queryClient);
+    dropShare();
     const playlistId = link && playlistIdFromUrl(link);
     if (playlistId) throw redirect({ to: "/playlist/$playlistId", params: { playlistId } });
     const albumId = link && albumIdFromUrl(link);

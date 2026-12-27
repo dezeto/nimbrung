@@ -13,6 +13,7 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
+	"io"
 	"io/fs"
 	"log/slog"
 	"net"
@@ -87,7 +88,7 @@ func (s *Server) routes(static fs.FS) {
 	m.HandleFunc("GET /api/recap", s.handleRecap)
 	m.HandleFunc("GET /api/recap/playlist", s.handleRecapPlaylist)
 	m.HandleFunc("POST /api/join", s.handleJoin)
-	m.HandleFunc("POST /api/leave", s.withGuest(s.handleLeave))
+	m.HandleFunc("POST /api/leave", s.withGuestOrWaiting(s.handleLeave))
 	m.HandleFunc("GET /api/me", s.withGuestOrWaiting(s.handleMe))
 	m.HandleFunc("GET /api/events", s.handleEvents)
 	m.HandleFunc("GET /api/search", s.withGuest(s.handleSearch))
@@ -132,7 +133,8 @@ func (s *Server) withGuest(next http.HandlerFunc) http.HandlerFunc {
 }
 
 // withGuestOrWaiting is withGuest that lets the waiting through too, for
-// /api/me, which the waiting screen asks until they're let in.
+// /api/me, which the waiting screen asks until they're let in, and
+// /api/leave, so they can stop waiting.
 func (s *Server) withGuestOrWaiting(next http.HandlerFunc) http.HandlerFunc {
 	return s.withSession(next, true)
 }
@@ -473,7 +475,15 @@ func (s *Server) handleRemove(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleSkip(w http.ResponseWriter, r *http.Request) {
-	votes, skipped, err := s.room.VoteSkip(r.Context(), guestFrom(r).ID)
+	var in struct {
+		VideoID string `json:"videoId"`
+	}
+	// The body is optional: without one the vote is for whatever is playing.
+	if err := readJSON(r, &in); err != nil && !errors.Is(err, io.EOF) {
+		writeErr(w, http.StatusBadRequest, "bad request")
+		return
+	}
+	votes, skipped, err := s.room.VoteSkip(r.Context(), guestFrom(r).ID, in.VideoID)
 	if err != nil {
 		s.writeRoomErr(w, err)
 		return
@@ -702,7 +712,8 @@ func (s *Server) writeRoomErr(w http.ResponseWriter, err error) {
 	case errors.Is(err, room.ErrNotOwner), errors.Is(err, room.ErrNotHost), errors.Is(err, room.ErrBlocked),
 		errors.Is(err, room.ErrWaiting):
 		writeErr(w, http.StatusForbidden, err.Error())
-	case errors.Is(err, room.ErrDuplicate), errors.Is(err, room.ErrNameTaken), errors.Is(err, room.ErrAvatarTaken):
+	case errors.Is(err, room.ErrDuplicate), errors.Is(err, room.ErrNameTaken), errors.Is(err, room.ErrAvatarTaken),
+		errors.Is(err, room.ErrSongOver):
 		writeErr(w, http.StatusConflict, err.Error())
 	case errors.Is(err, room.ErrBadReaction), errors.Is(err, room.ErrBadComment), errors.Is(err, room.ErrKickSelf),
 		errors.Is(err, room.ErrBadNudge), errors.Is(err, room.ErrCantBlock):

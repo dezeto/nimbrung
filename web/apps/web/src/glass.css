@@ -536,6 +536,7 @@ html, body { overflow-x: clip; }
   .chips { display: flex; gap: 6px; scrollbar-width: none; }
   .chips::-webkit-scrollbar { display: none; }
   .chip { display: inline-flex; flex: none; align-items: center; height: 36px; padding: 0 14px; border-radius: var(--lg-radius-full); background: rgb(var(--nb-fg) / 0.1); color: var(--lg-ink); font-size: 14px; font-weight: 550; white-space: nowrap; }
+  .chip { transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease; }
   .chip[aria-current="page"] { background: var(--lg-ink); color: rgb(var(--nb-shade)); font-weight: 650; }
 
   /* Shelves: a sideways strip that runs to the screen's edges. The next item
@@ -767,6 +768,28 @@ dialog.sheet[open]::backdrop { background: rgb(0 0 0 / 0.45); }
 .swap-in { transition: opacity 240ms cubic-bezier(0.23, 1, 0.32, 1), transform 240ms cubic-bezier(0.23, 1, 0.32, 1), filter 240ms cubic-bezier(0.23, 1, 0.32, 1); }
 @starting-style { .swap-in { opacity: 0; transform: translateY(8px); filter: blur(2px); } }
 @media (prefers-reduced-motion: reduce) { @starting-style { .swap-in { transform: none; filter: none; } } }
+/* The same for the TV, seen from across the room: slower and further */
+.room-in { transition: opacity 600ms cubic-bezier(0.23, 1, 0.32, 1), transform 600ms cubic-bezier(0.23, 1, 0.32, 1); }
+@starting-style { .room-in { opacity: 0; transform: translateY(16px); } }
+@media (prefers-reduced-motion: reduce) { @starting-style { .room-in { transform: none; } } }
+/* A song just went into the queue: its check lands where the + was */
+.added-in { transition: opacity 180ms cubic-bezier(0.23, 1, 0.32, 1), transform 180ms cubic-bezier(0.23, 1, 0.32, 1); }
+@starting-style { .added-in { opacity: 0; transform: scale(0.6); } }
+@media (prefers-reduced-motion: reduce) { @starting-style { .added-in { transform: none; } } }
+
+/* Press feedback for the controls that had none. The tap highlight is off, so
+   without this a phone shows nothing until the screen changes. */
+.press { transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), opacity 160ms ease; }
+.press:active, .chip:active { transform: scale(0.95); }
+.see-all:active, .chat-close:active, .row-artist:active, .album-artist:active, .handle button:not([aria-disabled="true"]):active { opacity: 0.55; }
+/* Joining: the invite's cover grows into the Queue's (join.$code.tsx, now-playing.tsx).
+   Only the cover: a transition of the whole page swallows every tap until it ends. */
+:root { view-transition-name: none; }
+::view-transition { pointer-events: none; }
+.np-art { view-transition-name: np-art; }
+::view-transition-group(np-art) { animation-duration: 420ms; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(np-art) { animation: none; } }
+
 /* The chat sheet keeps one height, so it doesn't jump as messages come in */
 dialog.chat-sheet { height: min(70svh, 640px); }
 /* Lyrics: the scroll box fades its top and bottom edges */
@@ -819,6 +842,14 @@ img[data-broken] { visibility: hidden; }
 .seg-group > button:active { transform: scale(0.92); }
 @media (prefers-reduced-motion: reduce) {
   .seg-group > button[aria-pressed="true"] svg, .seg-group > button[aria-pressed="true"] svg path { animation: none; }
+}
+
+/* Reduced motion: nothing shrinks, the control dims instead.
+   Down here because it must come after the press scales it replaces. */
+@media (prefers-reduced-motion: reduce) {
+  .press:active, .chip:active, button.song-add:active, .seg-group > button:active, .lyric-seek:active { transform: none; }
+  .press:active, .chip:active, button.song-add:active, .seg-group > button:active,
+  .glass-btn:active, .btn-plain:active, .icon-btn:active { opacity: 0.7; }
 }
 
 /* Name of whoever added the song, shown on hovering their sticker. Counter-rotated so it reads level

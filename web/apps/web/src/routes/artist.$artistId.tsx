@@ -26,6 +26,8 @@ export const Route = createFileRoute("/artist/$artistId")({
   validateSearch: (s: Record<string, unknown>): { q?: string } =>
     typeof s.q === "string" && s.q ? { q: s.q } : {},
   beforeLoad: ({ context }) => requireGuest(context.queryClient),
+  // Another artist is another page: without this their filter box keeps the last one's text.
+  remountDeps: ({ params }) => params,
   component: ArtistScreen,
 });
 
@@ -35,7 +37,7 @@ function ArtistScreen() {
   // Typing stays local so the box never lags; the URL follows along.
   const [input, setInput] = useState(search.q ?? "");
   const artist = useArtist(artistId);
-  const { add, statusOf } = useRowAdds();
+  const { add, statusOf, errorOf } = useRowAdds();
   const { isSaved } = useSaved();
   const played = usePlayedTonight();
   const router = useRouter();
@@ -67,7 +69,7 @@ function ArtistScreen() {
         key={track.videoId}
         track={track}
         status={status}
-        error={add.error?.message}
+        error={errorOf(track.videoId)}
         onAdd={() => add.mutate({ videoId: track.videoId })}
         saved={isSaved(track.videoId)}
         note={status === SearchRowStatus.Add && played.has(track.videoId) ? "played tonight" : undefined}

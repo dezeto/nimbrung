@@ -6,6 +6,7 @@ import type { Lyrics } from "@/api/client";
 type Props = {
   lyrics: Lyrics | null | undefined;
   loading: boolean;
+  onRetry?: () => void; // given when looking them up failed, which isn't the same as having none
   time: number; // seconds into the song
   big?: boolean; // the room view's size
   onSeek?: (at: number) => void; // given, a tapped line jumps the song to it (the host's)
@@ -31,7 +32,7 @@ const RESUME_MS = 4000;
  * With onSeek, each line is a button that jumps the song to it.
  * The box fills its parent, so give the parent a height.
  */
-export function LyricsLines({ lyrics, loading, time, big = false, onSeek }: Props) {
+export function LyricsLines({ lyrics, loading, onRetry, time, big = false, onSeek }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [pausedAt, setPausedAt] = useState(0); // when the last hand scroll happened; 0 = following
   const placedFor = useRef<Lyrics | null | undefined>(undefined); // lyrics already scrolled to once
@@ -48,7 +49,8 @@ export function LyricsLines({ lyrics, loading, time, big = false, onSeek }: Prop
     if (!el || !row || !following) return;
     const top = row.offsetTop - el.clientHeight * anchor;
     // Jump straight there the first time (opened mid-song), glide after that.
-    el.scrollTo({ top, behavior: placedFor.current === lyrics ? "smooth" : "instant" });
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollTo({ top, behavior: placedFor.current === lyrics && !calm ? "smooth" : "instant" });
     placedFor.current = lyrics;
   }, [current, following, anchor, lyrics]); // lyrics: they arrive after the box opens
 
@@ -82,6 +84,16 @@ export function LyricsLines({ lyrics, loading, time, big = false, onSeek }: Prop
             style={{ width: `${w}%`, background: `rgb(var(--nb-fg) / ${0.16 - i * 0.025})` }}
           />
         ))}
+      </div>
+    );
+  }
+  if (!lyrics && onRetry) {
+    return (
+      <div role="alert" className="grid h-full place-content-center justify-items-center gap-3 px-8 text-center">
+        <p className={`font-bold ${big ? "text-[34px]" : "text-xl"}`}>Couldn’t load the lyrics</p>
+        <button type="button" onClick={onRetry} className="btn-plain h-11">
+          Try again
+        </button>
       </div>
     );
   }
@@ -131,7 +143,7 @@ export function LyricsLines({ lyrics, loading, time, big = false, onSeek }: Prop
                 key={`${line.at}-${i}`}
                 data-line={i}
                 aria-current={i === current ? "true" : undefined}
-                className={`origin-left transition-[color,transform] duration-500 ${
+                className={`origin-left transition-[color,scale] duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-[color] ${
                   i === current
                     ? "lyric-now scale-[1.06]"
                     : i < current

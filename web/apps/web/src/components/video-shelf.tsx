@@ -12,14 +12,14 @@ type Props = {
   heading: string;
   videos: Track[];
   statusOf: (videoId: string) => SearchRowStatus;
-  /** Why the last add failed, shown on its card. */
-  error?: string;
+  /** Why the last try at a song failed, shown on its card. */
+  errorOf: (videoId: string) => string | undefined;
   onAdd: (video: Track) => void;
   seeAll?: LinkProps;
 };
 
 /** A sideways strip of videos as wide pictures, each with its own +. Nothing when there are none. */
-export function VideoShelf({ id, heading, videos, statusOf, error, onAdd, seeAll }: Props) {
+export function VideoShelf({ id, heading, videos, statusOf, errorOf, onAdd, seeAll }: Props) {
   if (videos.length === 0) return null;
   return (
     <section aria-labelledby={id}>
@@ -39,7 +39,7 @@ export function VideoShelf({ id, heading, videos, statusOf, error, onAdd, seeAll
               <p className="tile-title">{video.title}</p>
               {status === SearchRowStatus.Failed ? (
                 <p role="alert" className="first-letter:uppercase text-xs t-mine">
-                  {error}
+                  {errorOf(video.videoId)}
                 </p>
               ) : (
                 <p className="tile-sub tabular-nums">{[video.artist, video.views].filter(Boolean).join(" · ")}</p>
