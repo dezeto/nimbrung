@@ -83,7 +83,7 @@ function RoomView() {
                   <CrossfadeArt src={np.thumb} />
                 </div>
                 <div key={np.videoId} className="room-in flex flex-col gap-4">
-                  <h1 className="text-[36px] leading-[1.1] font-bold tracking-[-0.025em] text-balance">{np.title}</h1>
+                  <h1 className="line-clamp-3 pb-[0.08em] text-[36px] leading-[1.1] font-bold wrap-anywhere tracking-[-0.025em] text-balance">{np.title}</h1>
                   <p className="truncate text-[24px] leading-8 t-2">{np.artist}</p>
                   <p className="text-[20px] leading-7 t-2">
                     {np.addedBy ? (
@@ -118,15 +118,17 @@ function RoomView() {
             </div>
             <div className="flex min-w-0 flex-1 flex-col gap-3">
               {latest && (
-                <p className="mb-4 self-start rounded-full bg-[var(--lg-bg-elevated)] px-6 py-3 text-[22px] leading-7 shadow-[inset_0_0_0_1px_var(--lg-border-color)]">
-                  <b className="mr-2 font-bold">{who(latest.name, latest.avatar)}</b>
-                  {latest.text}
+                <p className="mb-4 max-w-full self-start rounded-[26px] bg-[var(--lg-bg-elevated)] px-6 py-3 text-[22px] leading-7 shadow-[inset_0_0_0_1px_var(--lg-border-color)]">
+                  <span className="line-clamp-2 wrap-anywhere">
+                    <b className="mr-2 font-bold">{who(latest.name, latest.avatar)}</b>
+                    {latest.text}
+                  </span>
                 </p>
               )}
               {np ? (
                 <>
                   <div key={np.videoId} className="room-in flex flex-col gap-3">
-                    <h1 className="text-[64px] leading-[1.05] font-bold tracking-[-0.03em] text-balance">
+                    <h1 className="line-clamp-3 pb-[0.08em] text-[64px] leading-[1.05] font-bold wrap-anywhere tracking-[-0.03em] text-balance">
                       {np.title}
                     </h1>
                     <p className="truncate text-[30px] leading-9 t-2">{np.artist}</p>

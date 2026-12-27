@@ -1,5 +1,6 @@
 // The ways a night goes wrong: the server forgets someone, the stream drops, two taps land at once.
-import { type Page, expect, test } from "@playwright/test";
+// Files run in name order in one shared room, and guest.spec.ts needs the early faces free: keep this one after it.
+import { type Locator, type Page, expect, test } from "@playwright/test";
 
 import { NOW_TITLE, joinAs, joinAsHost } from "./helpers";
 
@@ -133,7 +134,7 @@ async function driveStream(page: Page) {
 }
 
 test("rows slide when the order changes; hearts and lists sit still otherwise", async ({ browser }) => {
-  const page = await joinAs(browser, "Watcher");
+  const page = await joinAs(browser, "Slider");
   await driveStream(page);
   const song = (id: string) => ({ videoId: id, title: `Song ${id}`, artist: "A", duration: 200, index: 0, addedBy: "Bo", addedById: "b" });
   const snapshot = (now: string, ids: string[]) => ({
@@ -165,3 +166,40 @@ test("rows slide when the order changes; hearts and lists sit still otherwise", 
   await expect(page.getByRole("region", { name: "Saved" }).getByText("Song now")).toBeVisible();
   await expect(page.getByRole("region", { name: "Saved" }).locator(".save-pop")).toHaveCount(0);
 });
+
+for (const [kind, title, comment] of [
+  ["wordy", "The Extremely Long Title of a Song That Goes On (Live at the Garden, 2019 Remaster) ".repeat(3), "so good ".repeat(10)],
+  ["unbroken", "W".repeat(120), "M".repeat(80)],
+]) {
+  test(`the TV view holds ${kind} titles and comments`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/room");
+    await driveStream(page);
+    const song = (id: string, title: string) => ({ videoId: id, title, artist: "A", duration: 200, index: 0, addedBy: "Bo", addedById: "b" });
+    await page.waitForFunction(() => "push" in window);
+    await page.evaluate((s) => (window as any).push(s), {
+      name: "Test jam", nowPlaying: { ...song("stubvideo01", title), elapsed: 5, isPaused: false }, queue: [song("a", "Next one")],
+      autoplay: [], guests: null, waiting: null, skipVotes: 0, rules: { maxAddsPerMinute: 3, skipVotesNeeded: 3, askToJoin: false },
+      volume: { level: 50, muted: false }, nudges: null, blocked: null, player: { connected: true }, updatedAt: "",
+      feed: [{ id: 1, kind: "comment", name: "Bo", text: comment, at: "" }],
+    });
+    const heading = page.getByRole("heading", { level: 1 });
+    /** Nothing under the QR card, nothing below the screen. */
+    const fits = async (what: Locator) => {
+      const [box, card] = [(await what.boundingBox())!, (await page.getByRole("complementary", { name: "Join the jam" }).boundingBox())!];
+      expect.soft(box.x + box.width).toBeLessThanOrEqual(card.x);
+      expect.soft(box.y + box.height).toBeLessThanOrEqual(900);
+      expect.soft(await what.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0); // text past its own box
+    };
+
+    await expect(page.locator("li[aria-current]")).toBeVisible(); // the lyrics layout
+    await fits(heading);
+    await fits(page.getByText("3:20"));
+    await page.screenshot({ path: test.info().outputPath("lyrics.png") });
+    await page.getByRole("button", { name: "Up next" }).click();
+    await fits(heading);
+    await fits(page.getByText(comment.trim()));
+    await fits(page.getByText("Next one"));
+    await page.screenshot({ path: test.info().outputPath("up-next.png") });
+  });
+}
